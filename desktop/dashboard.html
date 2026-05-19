@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHEFMATE - Dashboard</title>
+  
+  <link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+/>
+
+  <link rel="stylesheet" href="styles/dashboard.css">
+  <script src="scripts/api-config.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="logo">
+        <h2>CHEFMATE</h2>
+      </div>
+       
+      <nav class="nav-menu">
+
+  <!-- Dashboard -->
+  <a href="dashboard.html" class="nav-item active">
+    <i class="fa fa-chart-line"></i>
+    <span>Dashboard</span>
+  </a>
+
+  <!-- Users -->
+  <a href="settings.html" class="nav-item">
+    <i class="fa fa-user"></i>
+    <span>User Management</span>
+  </a>
+
+  <!-- Table -->
+  <a href="tables.html" class="nav-item">
+    <i class="fa fa-chair"></i>
+    <span>Table Management</span>
+  </a>
+
+  <!-- Category -->
+  <a href="menu.html" class="nav-item">
+    <i class="fa fa-layer-group"></i>
+    <span>Menu Management</span>
+  </a>
+
+  <!-- Order -->
+  <div class="nav-item has-submenu">
+    <div class="nav-left">
+      <i class="fa fa-cart-shopping"></i>
+      <span>Order Management</span>
+    </div>
+    <i class="fa fa-chevron-right arrow"></i>
+  </div>
+  <div class="submenu">
+    <a href="orders.html" class="sub-item">
+      <i class="fa fa-plus-circle"></i> Add Order
+    </a>
+    <a href="manage-order.html" class="sub-item">
+      <i class="fa fa-clipboard-list"></i> Manage Order
+    </a>
+  </div>
+
+  <!-- Report -->
+  <a href="reports.html" class="nav-item">
+    <i class="fa fa-chart-pie"></i>
+    <span>Report</span>
+  </a>
+
+</nav>
+
+
+      <div class="logout">
+        <a href="index.html" class="nav-item">
+          Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <h1>Dashboard</h1>
+        <div class="user-info">
+          <span>Admin User</span>
+          <span class="badge">Admin</span>
+        </div>
+      </div>
+
+      <!-- Statistics Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-details">
+            <h3>Today's Sales</h3>
+            <p class="stat-value">Rs.25,400</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">📋</div>
+          <div class="stat-details">
+            <h3>Total Orders</h3>
+            <p class="stat-value">48</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🪑</div>
+          <div class="stat-details">
+            <h3>Occupied Tables</h3>
+            <p class="stat-value">8/15</p>
+            <span class="stat-change">7 tables available</span>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-details">
+            <h3>Popular Item</h3>
+            <p class="stat-value">Fried Rice</p>
+            
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders Table -->
+      <div class="recent-orders">
+        <h2>Recent Orders</h2>
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Table</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#1025</td>
+              <td>Table 5</td>
+              <td>Fried Rice x2, Coke x1</td>
+              <td>Rs. 800</td>
+              <td><span class="status pending">Pending</span></td>
+              <td>10:30 AM</td>
+            </tr>
+            <tr>
+              <td>#1024</td>
+              <td>Takeaway</td>
+              <td>Kottu x1, Juice x2</td>
+              <td>Rs. 650</td>
+              <td><span class="status completed">Completed</span></td>
+              <td>10:15 AM</td>
+            </tr>
+            <tr>
+              <td>#1023</td>
+              <td>Table 3</td>
+              <td>Rice & Curry x3</td>
+              <td>Rs. 1,200</td>
+              <td><span class="status completed">Completed</span></td>
+              <td>10:00 AM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="scripts/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHEFMATE - Settings & Users</title>
+   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/dashboard.css">
+  <link rel="stylesheet" href="styles/settings.css">
+  <script src="scripts/api-config.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="logo">
+        <h2>CHEFMATE</h2>
+      </div>
+       
+      <nav class="nav-menu">
+
+  <!-- Dashboard -->
+  <a href="dashboard.html" class="nav-item active">
+    <i class="fa fa-chart-line"></i>
+    <span>Dashboard</span>
+  </a>
+
+  <!-- Users -->
+  <a href="settings.html" class="nav-item">
+    <i class="fa fa-user"></i>
+    <span>User Management</span>
+  </a>
+
+  <!-- Table -->
+  <a href="tables.html" class="nav-item">
+    <i class="fa fa-chair"></i>
+    <span>Table Management</span>
+  </a>
+
+  <!-- Category -->
+  <a href="menu.html" class="nav-item">
+    <i class="fa fa-layer-group"></i>
+    <span>Menu Management</span>
+  </a>
+
+  <!-- Order -->
+  <div class="nav-item has-submenu">
+    <div class="nav-left">
+      <i class="fa fa-cart-shopping"></i>
+      <span>Order Management</span>
+    </div>
+    <i class="fa fa-chevron-right arrow"></i>
+  </div>
+  <div class="submenu">
+    <a href="orders.html" class="sub-item">
+      <i class="fa fa-plus-circle"></i> Add Order
+    </a>
+    <a href="manage-order.html" class="sub-item">
+      <i class="fa fa-clipboard-list"></i> Manage Order
+    </a>
+  </div>
+
+  <!-- Report -->
+  <a href="report.html" class="nav-item">
+    <i class="fa fa-chart-pie"></i>
+    <span>Report</span>
+  </a>
+
+  <!-- Settings -->
+  <a href="settings.html" class="nav-item">
+    <i class="fa fa-gear"></i>
+    <span>Settings</span>
+  </a>
+
+</nav>
+
+
+      <div class="logout">
+        <a href="index.html" class="nav-item">
+          Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <h1>Settings & User Management</h1>
+        <div class="header-actions">
+          <button class="btn btn-secondary" id="refreshBtn">
+            🔄 Refresh
+          </button>
+          <button class="btn btn-primary" id="addUserBtn">
+            ➕ Add User
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs-container">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="users">
+            👥 Users
+          </button>
+          <button class="tab-btn" data-tab="profile">
+            👤 My Profile
+          </button>
+          <button class="tab-btn" data-tab="system">
+            ⚙️ System Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- Users Tab -->
+      <div class="tab-content active" id="users-tab">
+        <!-- Summary Cards -->
+        <div class="summary-cards">
+          <div class="summary-card">
+            <div class="summary-icon users">👥</div>
+            <div class="summary-info">
+              <span class="summary-label">Total Users</span>
+              <span class="summary-value" id="totalUsers">0</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon active">✅</div>
+            <div class="summary-info">
+              <span class="summary-label">Active Users</span>
+              <span class="summary-value" id="activeUsers">0</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon admin">👨‍💼</div>
+            <div class="summary-info">
+              <span class="summary-label">Admins</span>
+              <span class="summary-value" id="adminUsers">0</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon cashier">💼</div>
+            <div class="summary-info">
+              <span class="summary-label">Cashiers</span>
+              <span class="summary-value" id="cashierUsers">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="filters-card">
+          <div class="filters-row">
+            <div class="filter-group">
+              <input 
+                type="text" 
+                id="searchInput" 
+                placeholder="🔍 Search by name, email..."
+                class="filter-input"
+              >
+            </div>
+
+            <div class="filter-group">
+              <select id="roleFilter" class="filter-input">
+                <option value="all">All Roles</option>
+                <option value="admin">Admin</option>
+                <option value="cashier">Cashier</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <select id="statusFilter" class="filter-input">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="table-card">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th width="50">
+                  <input type="checkbox" id="selectAll">
+                </th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Last Login</th>
+                <th>Created</th>
+                <th width="200">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <!-- Users will be loaded here -->
+            </tbody>
+          </table>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="empty-state" style="display: none;">
+            <div class="empty-state-icon">👥</div>
+            <div class="empty-state-text">No users found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Tab -->
+      <div class="tab-content" id="profile-tab">
+        <div class="profile-card">
+          <h2>My Profile</h2>
+          
+          <div class="profile-section">
+            <div class="profile-avatar">
+              <div class="avatar-circle">
+                <span class="avatar-text" id="profileInitials">AD</span>
+              </div>
+              <button class="btn btn-secondary btn-small">Change Photo</button>
+            </div>
+
+            <form id="profileForm" class="profile-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Full Name</label>
+                  <input type="text" id="profileName" value="Admin User" readonly>
+                </div>
+
+                <div class="form-group">
+                  <label>Email</label>
+                  <input type="email" id="profileEmail" value="admin@lemonjo.com" readonly>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Role</label>
+                  <input type="text" id="profileRole" value="Administrator" readonly>
+                </div>
+
+                <div class="form-group">
+                  <label>Status</label>
+                  <input type="text" id="profileStatus" value="Active" readonly>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Phone Number (Optional)</label>
+                <input type="tel" id="profilePhone" placeholder="07xxxxxxxx">
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="changePasswordBtn">
+                  🔒 Change Password
+                </button>
+                <button type="button" class="btn btn-primary" id="updateProfileBtn">
+                  💾 Update Profile
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Settings Tab -->
+      <div class="tab-content" id="system-tab">
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>🏪 Restaurant Information</h3>
+            <div class="form-group">
+              <label>Restaurant Name</label>
+              <input type="text" id="restaurantName" value="Lemonjo Restaurant">
+            </div>
+            <div class="form-group">
+              <label>Address</label>
+              <textarea id="restaurantAddress" rows="2">123 Main Street, Colombo</textarea>
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input type="tel" id="restaurantPhone" value="0112345678">
+            </div>
+            <button class="btn btn-primary btn-small">Save Changes</button>
+          </div>
+
+          <div class="settings-card">
+            <h3>💰 Tax & Pricing</h3>
+            <div class="form-group">
+              <label>Tax Rate (%)</label>
+              <input type="number" id="taxRate" value="5" step="0.1" min="0" max="100">
+            </div>
+            <div class="form-group">
+              <label>Service Charge (%)</label>
+              <input type="number" id="serviceCharge" value="10" step="0.1" min="0" max="100">
+            </div>
+            <div class="form-group">
+              <label>Currency Symbol</label>
+              <input type="text" id="currencySymbol" value="Rs.">
+            </div>
+            <button class="btn btn-primary btn-small">Save Changes</button>
+          </div>
+
+          <div class="settings-card">
+            <h3>🖨️ Receipt Settings</h3>
+            <div class="form-group">
+              <label>Receipt Header</label>
+              <input type="text" id="receiptHeader" value="CHEFMATE POS">
+            </div>
+            <div class="form-group">
+              <label>Receipt Footer</label>
+              <textarea id="receiptFooter" rows="2">Thank you for your visit!</textarea>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="printLogo" checked>
+                <span>Print Logo on Receipt</span>
+              </label>
+            </div>
+            <button class="btn btn-primary btn-small">Save Changes</button>
+          </div>
+
+          <div class="settings-card">
+            <h3>🔔 Notifications</h3>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="notifyLowStock" checked>
+                <span>Low Stock Alerts</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="notifyNewOrders" checked>
+                <span>New Order Notifications</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="notifyReservations" checked>
+                <span>Reservation Reminders</span>
+              </label>
+            </div>
+            <button class="btn btn-primary btn-small">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit User Modal -->
+  <div class="modal" id="userModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="userModalTitle">Add New User</h2>
+        <button class="modal-close" id="closeUserModal">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form id="userForm">
+          <input type="hidden" id="userId">
+          
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input 
+              type="text" 
+              id="userName" 
+              placeholder="e.g., John Silva"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input 
+              type="email" 
+              id="userEmail" 
+              placeholder="user@example.com"
+              required
+            >
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Role *</label>
+              <select id="userRole" required>
+                <option value="">Select Role</option>
+                <option value="admin">Administrator</option>
+                <option value="cashier">Cashier</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Status *</label>
+              <select id="userStatus" required>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="passwordGroup">
+            <label>Password *</label>
+            <input 
+              type="password" 
+              id="userPassword" 
+              placeholder="Enter password"
+            >
+            <small class="form-hint">Minimum 6 characters</small>
+          </div>
+
+          <div class="form-group">
+            <label>Phone Number (Optional)</label>
+            <input 
+              type="tel" 
+              id="userPhone" 
+              placeholder="07xxxxxxxx"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="sendWelcomeEmail">
+              <span>Send welcome email to user</span>
+            </label>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelUserBtn">
+          Cancel
+        </button>
+        <button class="btn btn-primary" id="saveUserBtn">
+          Save User
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal" id="passwordModal">
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h2>Change Password</h2>
+        <button class="modal-close" id="closePasswordModal">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form id="passwordForm">
+          <input type="hidden" id="passwordUserId">
+          
+          <div class="form-group">
+            <label>Current Password</label>
+            <input 
+              type="password" 
+              id="currentPassword" 
+              placeholder="Enter current password"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>New Password</label>
+            <input 
+              type="password" 
+              id="newPassword" 
+              placeholder="Enter new password"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input 
+              type="password" 
+              id="confirmPassword" 
+              placeholder="Confirm new password"
+              required
+            >
+          </div>
+
+          <div class="password-strength">
+            <div class="strength-meter">
+              <div class="strength-bar" id="strengthBar"></div>
+            </div>
+            <span class="strength-text" id="strengthText">Weak</span>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelPasswordBtn">
+          Cancel
+        </button>
+        <button class="btn btn-primary" id="savePasswordBtn">
+          Change Password
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="scripts/settings.js"></script>
+</body>
+</html>

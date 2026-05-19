@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHEFMATE - Manage Orders</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/dashboard.css">
+  <script src="scripts/api-config.js"></script>
+  <style>
+    .filters-bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:white;padding:16px 20px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+    .filters-bar input,.filters-bar select{padding:9px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none;transition:border .2s}
+    .filters-bar input:focus,.filters-bar select:focus{border-color:#667eea}
+    .filters-bar input{width:220px}
+    .table-card{background:white;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow:hidden}
+    .orders-table{width:100%;border-collapse:collapse;font-size:13.5px}
+    .orders-table thead{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white}
+    .orders-table th{padding:13px 14px;text-align:left;font-weight:600;white-space:nowrap}
+    .orders-table td{padding:12px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+    .orders-table tbody tr:hover{background:#fafafa}
+    .orders-table tbody tr:last-child td{border-bottom:none}
+    .badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+    .badge-pending{background:#fff3cd;color:#856404}
+    .badge-completed{background:#d4edda;color:#155724}
+    .badge-cancelled{background:#f8d7da;color:#721c24}
+    .btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:7px;cursor:pointer;font-size:14px;transition:all .2s}
+    .btn-edit{background:#e8f0fe;color:#667eea}
+    .btn-edit:hover{background:#667eea;color:white}
+    .btn-delete{background:#fde8e8;color:#e74c3c}
+    .btn-delete:hover{background:#e74c3c;color:white}
+    .pagination-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid #f0f0f0;flex-wrap:wrap;gap:10px}
+    .pagination-info{color:#888;font-size:13px}
+    .pagination-btns{display:flex;gap:6px}
+    .page-btn{min-width:36px;height:36px;padding:0 10px;border:2px solid #e0e0e0;background:white;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s}
+    .page-btn:hover{border-color:#667eea;color:#667eea}
+    .page-btn.active{background:#667eea;border-color:#667eea;color:white}
+    .page-btn:disabled{opacity:.4;cursor:not-allowed}
+    .item-tag{display:inline-block;background:#f0f0f0;border-radius:4px;padding:2px 7px;font-size:11px;margin:2px 2px 2px 0;color:#555}
+    .items-cell{max-width:180px}
+    .state-row td{text-align:center;padding:40px;color:#999}
+
+    /* ── MODALS ── */
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:9000}
+    .modal.active{display:flex}
+    .modal-content{background:white;border-radius:14px;width:680px;max-width:96vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+    .modal-content.sm{width:440px}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid #eee;flex-shrink:0}
+    .modal-header h2{font-size:18px;color:#333}
+    .modal-close{background:none;border:none;font-size:24px;cursor:pointer;color:#aaa;line-height:1}
+    .modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+    .modal-footer{padding:16px 24px;border-top:1px solid #eee;display:flex;gap:10px;justify-content:flex-end;flex-shrink:0}
+    .btn{padding:10px 20px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:14px;transition:all .2s}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,#667eea,#764ba2);color:white}
+    .btn-success{background:linear-gradient(135deg,#2ecc71,#27ae60);color:white}
+    .btn-secondary{background:#e0e0e0;color:#333}
+    .btn-danger{background:#e74c3c;color:white}
+    .form-group{margin-bottom:14px}
+    .form-group label{display:block;margin-bottom:6px;font-weight:600;color:#444;font-size:13px}
+    .form-group select,.form-group input{width:100%;padding:10px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none}
+    .form-group select:focus,.form-group input:focus{border-color:#667eea}
+
+    /* ── Edit Order Modal layout ── */
+    .edit-order-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .edit-section-title{font-size:13px;font-weight:700;color:#667eea;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+    .edit-items-list{border:1px solid #eee;border-radius:10px;overflow:hidden;margin-bottom:14px}
+    .edit-item-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f5f5f5}
+    .edit-item-row:last-child{border-bottom:none}
+    .edit-item-name{flex:1;font-size:14px;font-weight:500}
+    .edit-item-price{font-size:13px;color:#888;min-width:70px;text-align:right}
+    .edit-item-total{font-size:13px;font-weight:bold;color:#333;min-width:80px;text-align:right}
+    .qty-ctrl{display:flex;align-items:center;gap:6px}
+    .qty-ctrl button{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;font-size:15px;font-weight:bold;transition:all .2s}
+    .qty-minus{background:#f0f0f0;color:#333}
+    .qty-minus:hover{background:#e74c3c;color:white}
+    .qty-plus{background:#667eea;color:white}
+    .qty-plus:hover{background:#5568d3}
+    .qty-num{min-width:24px;text-align:center;font-weight:bold;font-size:15px}
+    .btn-remove-item{background:none;border:none;cursor:pointer;color:#ccc;font-size:16px;padding:2px 4px;transition:color .2s}
+    .btn-remove-item:hover{color:#e74c3c}
+
+    /* add product area */
+    .add-product-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:2px dashed #e0e0e0;margin-top:4px}
+    .add-product-row select{flex:1}
+    .add-product-row input[type=number]{width:80px}
+
+    /* order summary inside edit modal */
+    .edit-summary{background:#f8f9ff;border-radius:10px;padding:14px 18px;font-size:14px}
+    .edit-summary-row{display:flex;justify-content:space-between;margin-bottom:6px;color:#555}
+    .edit-summary-row.total-row{font-size:17px;font-weight:bold;color:#333;border-top:2px solid #dde;padding-top:8px;margin-top:4px}
+
+    /* ── Pay Modal ── */
+    .pay-info{background:#f8f9ff;border-radius:10px;padding:14px 18px;margin-bottom:16px;font-size:14px}
+    .pay-info-row{display:flex;justify-content:space-between;margin-bottom:6px;color:#555}
+    .pay-info-row.big{font-size:19px;font-weight:bold;color:#333;border-top:2px solid #dde;padding-top:10px;margin-top:6px}
+    .cash-input-wrap{position:relative}
+    .cash-input-wrap span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:bold;color:#666}
+    .cash-input-wrap input{padding-left:48px!important}
+    .balance-box{text-align:center;padding:14px;border-radius:10px;margin-top:12px;font-size:18px;font-weight:bold;display:none}
+    .balance-box.positive{background:#d4edda;color:#155724}
+    .balance-box.negative{background:#f8d7da;color:#721c24}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="sidebar">
+    <div class="logo"><h2>CHEFMATE</h2></div>
+    <nav class="nav-menu">
+      <a href="dashboard.html" class="nav-item"><i class="fa fa-chart-line"></i><span>Dashboard</span></a>
+      <a href="settings.html" class="nav-item"><i class="fa fa-user"></i><span>User Management</span></a>
+      <a href="tables.html"   class="nav-item"><i class="fa fa-chair"></i><span>Table Management</span></a>
+      <a href="menu.html"     class="nav-item"><i class="fa fa-layer-group"></i><span>Menu Management</span></a>
+      <div class="nav-item has-submenu">
+        <div class="nav-left"><i class="fa fa-cart-shopping"></i><span>Order Management</span></div>
+        <i class="fa fa-chevron-right arrow"></i>
+      </div>
+      <div class="submenu open">
+        <a href="orders.html"       class="sub-item"><i class="fa fa-plus-circle"></i> Add Order</a>
+        <a href="manage-order.html" class="sub-item active"><i class="fa fa-clipboard-list"></i> Manage Order</a>
+      </div>
+      <a href="reports.html" class="nav-item"><i class="fa fa-chart-pie"></i><span>Report</span></a>
+    </nav>
+    <div class="logout"><a href="index.html" class="nav-item">Logout</a></div>
+  </div>
+
+  <div class="main-content">
+    <div class="header">
+      <h1>Manage Orders</h1>
+      <div class="user-info">
+        <span id="userNameDisplay">User</span>
+        <span class="badge" id="userRoleDisplay">Staff</span>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Search order / customer...">
+      <select id="statusFilter">
+        <option value="all">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <select id="typeFilter">
+        <option value="all">All Types</option>
+        <option value="dine-in">Dine-In</option>
+        <option value="takeaway">Takeaway</option>
+      </select>
+      <input type="date" id="dateFilter">
+      <button class="btn btn-secondary" id="clearFilters" style="padding:9px 16px;">✕ Clear</button>
+      <button class="btn btn-primary"   id="refreshBtn"   style="padding:9px 16px;">🔄 Refresh</button>
+      <span style="margin-left:auto;color:#888;font-size:13px;" id="totalCount"></span>
+    </div>
+
+    <div class="table-card">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Order #</th><th>Created By</th><th>Customer</th>
+            <th>Table</th><th>Items</th><th>Total</th>
+            <th>Status</th><th>Date & Time</th>
+            <th style="text-align:center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTableBody">
+          <tr class="state-row"><td colspan="9">Loading orders...</td></tr>
+        </tbody>
+      </table>
+      <div class="pagination-bar">
+        <div class="pagination-info" id="paginationInfo">Showing 0 of 0 orders</div>
+        <div class="pagination-btns" id="paginationBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     EDIT ORDER MODAL
+══════════════════════════════════════════ -->
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>✏️ Edit Order — <span id="editOrderNumber"></span></h2>
+      <button class="modal-close" id="closeEditModal">×</button>
+    </div>
+    <div class="modal-body">
+      <!-- Order info -->
+      <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:160px;background:#f8f9ff;border-radius:8px;padding:10px 14px;font-size:13px;">
+          <div style="color:#888;margin-bottom:2px;">Customer</div>
+          <div style="font-weight:bold;" id="editCustomerName">—</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:#f8f9ff;border-radius:8px;padding:10px 14px;font-size:13px;">
+          <div style="color:#888;margin-bottom:2px;">Type</div>
+          <div style="font-weight:bold;" id="editOrderType">—</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:#f8f9ff;border-radius:8px;padding:10px 14px;font-size:13px;">
+          <div style="color:#888;margin-bottom:2px;">Table</div>
+          <div style="font-weight:bold;" id="editTableLabel">—</div>
+        </div>
+      </div>
+
+      <!-- Current items -->
+      <div class="edit-section-title">Order Items</div>
+      <div class="edit-items-list" id="editItemsList"></div>
+
+      <!-- Add product -->
+      <div class="add-product-row">
+        <select id="addProductSelect"><option value="">➕ Select product to add...</option></select>
+        <input type="number" id="addProductQty" value="1" min="1" style="width:70px;">
+        <button class="btn btn-primary" id="addProductBtn" style="padding:9px 16px;white-space:nowrap;">Add</button>
+      </div>
+
+      <!-- Summary -->
+      <div class="edit-summary" style="margin-top:16px;">
+        <div class="edit-summary-row"><span>Subtotal</span><span id="sumSubtotal">Rs. 0.00</span></div>
+        <div class="edit-summary-row" id="sumTaxRow"><span>Service Charge (5%)</span><span id="sumTax">Rs. 0.00</span></div>
+        <div class="edit-summary-row total-row"><span>TOTAL</span><span id="sumTotal">Rs. 0.00</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+      <button class="btn btn-primary"   id="confirmOrderBtn">🍳 Confirm Order</button>
+      <button class="btn btn-success"   id="payOrderBtn">💳 Pay</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAY MODAL
+══════════════════════════════════════════ -->
+<div class="modal" id="payModal">
+  <div class="modal-content sm">
+    <div class="modal-header">
+      <h2>💳 Payment</h2>
+      <button class="modal-close" id="closePayModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="pay-info">
+        <div class="pay-info-row"><span>Order #</span><strong id="payOrderNumber">—</strong></div>
+        <div class="pay-info-row"><span>Customer</span><strong id="payCustomer">—</strong></div>
+        <div class="pay-info-row"><span>Subtotal</span><span id="paySubtotal">Rs. 0.00</span></div>
+        <div class="pay-info-row" id="payTaxRow"><span>Service Charge (5%)</span><span id="payTax">Rs. 0.00</span></div>
+        <div class="pay-info-row big"><span>TOTAL</span><span id="payTotal">Rs. 0.00</span></div>
+      </div>
+
+      <div class="form-group">
+        <label>Cash Received</label>
+        <div class="cash-input-wrap">
+          <span>Rs.</span>
+          <input type="number" id="cashInput" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="balance-box" id="balanceBox"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="cancelPayBtn">Cancel</button>
+      <button class="btn btn-success"   id="printBillBtn" disabled>🖨️ Print Bill</button>
+    </div>
+  </div>
+</div>
+
+<script src="scripts/manage-order.js"></script>
+</body>
+</html>

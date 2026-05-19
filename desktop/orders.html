@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHEFMATE - Orders</title>
+   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/dashboard.css">
+  <link rel="stylesheet" href="styles/orders.css">
+  <script src="scripts/api-config.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="logo">
+        <h2>CHEFMATE</h2>
+      </div>
+       
+      <nav class="nav-menu">
+
+  <!-- Dashboard -->
+  <a href="dashboard.html" class="nav-item active">
+    <i class="fa fa-chart-line"></i>
+    <span>Dashboard</span>
+  </a>
+
+  <!-- Users -->
+  <a href="settings.html" class="nav-item">
+    <i class="fa fa-user"></i>
+    <span>User Management</span>
+  </a>
+
+  <!-- Table -->
+  <a href="tables.html" class="nav-item">
+    <i class="fa fa-chair"></i>
+    <span>Table Management</span>
+  </a>
+
+  <!-- Category -->
+  <a href="menu.html" class="nav-item">
+    <i class="fa fa-layer-group"></i>
+    <span>Menu Management</span>
+  </a>
+
+  <!-- Order -->
+  <div class="nav-item has-submenu">
+    <div class="nav-left">
+      <i class="fa fa-cart-shopping"></i>
+      <span>Order Management</span>
+    </div>
+    <i class="fa fa-chevron-right arrow"></i>
+  </div>
+  <div class="submenu">
+    <a href="orders.html" class="sub-item">
+      <i class="fa fa-plus-circle"></i> Add Order
+    </a>
+    <a href="manage-order.html" class="sub-item">
+      <i class="fa fa-clipboard-list"></i> Manage Order
+    </a>
+  </div>
+
+  <!-- Report -->
+  <a href="reports.html" class="nav-item">
+    <i class="fa fa-chart-pie"></i>
+    <span>Report</span>
+  </a>
+
+</nav>
+
+
+      <div class="logout">
+        <a href="index.html" class="nav-item">
+          Logout
+        </a>
+      </div>
+    </div>
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <h1>New Order</h1>
+        <div class="order-type-selector">
+          <button class="order-type-btn active" data-type="dine-in">
+            🪑 Dine-In
+          </button>
+          <button class="order-type-btn" data-type="takeaway">
+            📦 Takeaway
+          </button>
+        </div>
+      </div>
+
+      <div class="orders-layout">
+        <!-- Left Side - Products -->
+        <div class="products-section">
+          <!-- Category Filter -->
+          <div class="category-filter">
+            <button class="category-btn active" data-category="all">All Items</button>
+            <button class="category-btn" data-category="1">Rice & Curry</button>
+            <button class="category-btn" data-category="2">Fried Rice</button>
+            <button class="category-btn" data-category="3">Kottu</button>
+            <button class="category-btn" data-category="4">Beverages</button>
+          </div>
+
+          <!-- Products Grid -->
+          <div class="products-grid" id="productsGrid">
+            <!-- Products will be loaded here dynamically -->
+          </div>
+        </div>
+
+        <!-- Right Side - Cart & Order Summary -->
+        <div class="cart-section">
+          <!-- Table/Takeaway Selection -->
+          <div class="table-selection" id="tableSelection">
+            <label>Select Table:</label>
+            <select id="tableSelect">
+              <option value="">Choose a table...</option>
+              <option value="1">Table 1</option>
+              <option value="2">Table 2</option>
+              <option value="3">Table 3</option>
+              <option value="4">Table 4</option>
+              <option value="5">Table 5</option>
+              <option value="6">Table 6</option>
+              <option value="7">Table 7</option>
+              <option value="8">Table 8</option>
+              <option value="9">Table 9</option>
+              <option value="10">Table 10</option>
+            </select>
+          </div>
+
+          <div class="customer-name-input" id="customerNameInput">
+            <label>Customer Name:</label>
+            <input type="text" id="customerName" placeholder="Enter customer name">
+          </div>
+
+          <!-- Cart Items -->
+          <div class="cart-header">
+            <h3>Order Items</h3>
+            <button class="btn-clear-cart" id="clearCart">Clear All</button>
+          </div>
+
+          <div class="cart-items" id="cartItems">
+            <div class="empty-cart">
+              <p>🛒 Cart is empty</p>
+              <p class="empty-cart-subtitle">Add items to start an order</p>
+            </div>
+          </div>
+
+          <!-- Order Summary -->
+          <div class="order-summary">
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span id="subtotal">Rs. 0.00</span>
+            </div>
+            <div class="summary-row">
+              <span>Tax (5%):</span>
+              <span id="tax">Rs. 0.00</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total:</span>
+              <span id="total">Rs. 0.00</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="cart-actions">
+            <button class="btn btn-secondary" id="saveDraft">Save Draft</button>
+            <button class="btn btn-primary" id="confirmOrder">Confirm Order</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="scripts/orders.js"></script>
+</body>
+</html>

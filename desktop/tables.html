@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHEFMATE - Tables Management</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/dashboard.css">
+  <link rel="stylesheet" href="styles/tables.css">
+  <script src="scripts/api-config.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+     <div class="sidebar">
+      <div class="logo">
+        <h2>CHEFMATE</h2>
+      </div>
+       
+      <nav class="nav-menu">
+
+  <!-- Dashboard -->
+  <a href="dashboard.html" class="nav-item active">
+    <i class="fa fa-chart-line"></i>
+    <span>Dashboard</span>
+  </a>
+
+  <!-- Users -->
+  <a href="settings.html" class="nav-item">
+    <i class="fa fa-user"></i>
+    <span>User Management</span>
+  </a>
+
+  <!-- Table -->
+  <a href="tables.html" class="nav-item">
+    <i class="fa fa-chair"></i>
+    <span>Table Management</span>
+  </a>
+
+  <!-- Category -->
+  <a href="menu.html" class="nav-item">
+    <i class="fa fa-layer-group"></i>
+    <span>Menu Management</span>
+  </a>
+
+  <!-- Order -->
+  <div class="nav-item has-submenu">
+    <div class="nav-left">
+      <i class="fa fa-cart-shopping"></i>
+      <span>Order Management</span>
+    </div>
+    <i class="fa fa-chevron-right arrow"></i>
+  </div>
+  <div class="submenu">
+    <a href="orders.html" class="sub-item">
+      <i class="fa fa-plus-circle"></i> Add Order
+    </a>
+    <a href="manage-order.html" class="sub-item">
+      <i class="fa fa-clipboard-list"></i> Manage Order
+    </a>
+  </div>
+
+  <!-- Report -->
+  <a href="reports.html" class="nav-item">
+    <i class="fa fa-chart-pie"></i>
+    <span>Report</span>
+  </a>
+
+</nav>
+
+
+      <div class="logout">
+        <a href="index.html" class="nav-item">
+          Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <h1>Tables Management</h1>
+        <div class="header-actions">
+          <button class="btn btn-secondary" id="refreshBtn">
+            🔄 Refresh
+          </button>
+          <button class="btn btn-primary" id="addTableBtn">
+            ➕ Add Table
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div class="summary-icon available">🪑</div>
+          <div class="summary-info">
+            <span class="summary-label">Total Tables</span>
+            <span class="summary-value" id="totalTables">0</span>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-icon available">✅</div>
+          <div class="summary-info">
+            <span class="summary-label">Available</span>
+            <span class="summary-value" id="availableTables">0</span>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-icon occupied">⏳</div>
+          <div class="summary-info">
+            <span class="summary-label">Occupied</span>
+            <span class="summary-value" id="occupiedTables">0</span>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-icon reserved">📅</div>
+          <div class="summary-info">
+            <span class="summary-label">Reserved</span>
+            <span class="summary-value" id="reservedTables">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Legend -->
+      <div class="status-legend">
+        <div class="legend-item">
+          <span class="status-dot available"></span>
+          <span>Available</span>
+        </div>
+        <div class="legend-item">
+          <span class="status-dot occupied"></span>
+          <span>Occupied</span>
+        </div>
+        <div class="legend-item">
+          <span class="status-dot reserved"></span>
+          <span>Reserved</span>
+        </div>
+      </div>
+
+      <!-- Tables Grid -->
+      <div class="tables-grid" id="tablesGrid">
+        <!-- Tables will be loaded here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Details Modal -->
+  <div class="modal" id="tableModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Table Details</h2>
+        <button class="modal-close" id="closeTableModal">×</button>
+      </div>
+      
+      <div class="modal-body" id="tableModalBody">
+        <!-- Table details will be loaded here -->
+      </div>
+
+      <div class="modal-footer" id="tableModalFooter">
+        <!-- Action buttons will be added dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Table Modal -->
+  <div class="modal" id="editTableModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="editModalTitle">Add New Table</h2>
+        <button class="modal-close" id="closeEditModal">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form id="tableForm">
+          <input type="hidden" id="tableId">
+          
+          <div class="form-group">
+            <label>Table Number *</label>
+            <input 
+              type="text" 
+              id="tableNumber" 
+              placeholder="e.g., 1, A1, VIP-1"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Capacity (Seats) *</label>
+            <input 
+              type="number" 
+              id="tableCapacity" 
+              placeholder="e.g., 4"
+              min="1"
+              max="20"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Location (Optional)</label>
+            <input 
+              type="text" 
+              id="tableLocation" 
+              placeholder="e.g., Window side, Corner, Garden"
+            >
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelTableBtn">
+          Cancel
+        </button>
+        <button class="btn btn-primary" id="saveTableBtn">
+          Save Table
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reservation Modal -->
+  <div class="modal" id="reservationModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Make Reservation</h2>
+        <button class="modal-close" id="closeReservationModal">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form id="reservationForm">
+          <input type="hidden" id="reservationTableId">
+          
+          <div class="form-group">
+            <label>Customer Name *</label>
+            <input 
+              type="text" 
+              id="customerName" 
+              placeholder="Enter customer name"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input 
+              type="tel" 
+              id="customerPhone" 
+              placeholder="07xxxxxxxx"
+              required
+            >
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Date *</label>
+              <input 
+                type="date" 
+                id="reservationDate" 
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Time *</label>
+              <input 
+                type="time" 
+                id="reservationTime" 
+                required
+              >
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Number of Guests *</label>
+            <input 
+              type="number" 
+              id="guestCount" 
+              placeholder="e.g., 4"
+              min="1"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Special Notes</label>
+            <textarea 
+              id="reservationNotes" 
+              rows="3"
+              placeholder="Birthday, Anniversary, Special requests..."
+            ></textarea>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelReservationBtn">
+          Cancel
+        </button>
+        <button class="btn btn-primary" id="saveReservationBtn">
+          Confirm Reservation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="scripts/tables.js"></script>
+</body>
+</html>
