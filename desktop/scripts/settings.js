@@ -48,50 +48,83 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('saveUserBtn').addEventListener('click', saveUser);
   document.getElementById('userModal').addEventListener('click', e => { if (e.target.id === 'userModal') closeUserModal(); });
 
-  // Password Modal
-  document.getElementById('changePasswordBtn').addEventListener('click', openPasswordModal);
-  document.getElementById('closePasswordModal').addEventListener('click', closePasswordModal);
-  document.getElementById('cancelPasswordBtn').addEventListener('click', closePasswordModal);
-  document.getElementById('savePasswordBtn').addEventListener('click', changePassword);
-  document.getElementById('newPassword').addEventListener('input', updateStrengthMeter);
-  document.getElementById('passwordModal').addEventListener('click', e => { if (e.target.id === 'passwordModal') closePasswordModal(); });
+  // ─── System Settings ──────────────────────────────────────
+  document.getElementById('saveRestaurantBtn').addEventListener('click', () => saveSettings('restaurant', {
+    restaurant_name:    document.getElementById('restaurantName').value.trim(),
+    restaurant_address: document.getElementById('restaurantAddress').value.trim(),
+    restaurant_phone:   document.getElementById('restaurantPhone').value.trim(),
+  }));
 
-  // ─── Profile Tab ─────────────────────────────────────────
-  loadProfile();
-  document.getElementById('updateProfileBtn').addEventListener('click', updateProfile);
+  document.getElementById('saveTaxBtn').addEventListener('click', () => saveSettings('tax', {
+    tax_rate:        parseFloat(document.getElementById('taxRate').value) || 0,
+    service_charge:  parseFloat(document.getElementById('serviceCharge').value) || 0,
+    currency_symbol: document.getElementById('currencySymbol').value.trim(),
+  }));
 
-  // ─── Load Users ───────────────────────────────────────────
-  await loadUsers();
+  document.getElementById('saveReceiptBtn').addEventListener('click', () => saveSettings('receipt', {
+    receipt_header: document.getElementById('receiptHeader').value.trim(),
+    receipt_footer: document.getElementById('receiptFooter').value.trim(),
+    print_logo:     document.getElementById('printLogo').checked,
+  }));
+
+  document.getElementById('saveNotificationsBtn').addEventListener('click', () => saveSettings('notifications', {
+    notify_low_stock:    document.getElementById('notifyLowStock').checked,
+    notify_new_orders:   document.getElementById('notifyNewOrders').checked,
+    notify_reservations: document.getElementById('notifyReservations').checked,
+  }));
+
+  // ─── Load Users + Settings ─────────────────────────────────
+  await Promise.allSettled([loadUsers(), loadSettings()]);
 });
 
 
 // ============================================================
-//  PROFILE
+//  SYSTEM SETTINGS
 // ============================================================
-function loadProfile() {
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  if (!user.name) return;
+async function loadSettings() {
+  try {
+    const res = await API.getSettings();
+    const s   = res.data;
 
-  document.getElementById('profileName').value   = user.name   || '';
-  document.getElementById('profileEmail').value  = user.email  || '';
-  document.getElementById('profileRole').value   = capitalize(user.role || '');
-  document.getElementById('profileStatus').value = capitalize(user.status || 'active');
-  document.getElementById('profileInitials').textContent =
-    user.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    document.getElementById('restaurantName').value    = s.restaurant_name    || '';
+    document.getElementById('restaurantAddress').value = s.restaurant_address || '';
+    document.getElementById('restaurantPhone').value   = s.restaurant_phone   || '';
+
+    document.getElementById('taxRate').value        = s.tax_rate        ?? 0;
+    document.getElementById('serviceCharge').value   = s.service_charge ?? 0;
+    document.getElementById('currencySymbol').value  = s.currency_symbol || 'Rs.';
+
+    document.getElementById('receiptHeader').value = s.receipt_header || '';
+    document.getElementById('receiptFooter').value = s.receipt_footer || '';
+    document.getElementById('printLogo').checked   = !!s.print_logo;
+
+    document.getElementById('notifyLowStock').checked     = !!s.notify_low_stock;
+    document.getElementById('notifyNewOrders').checked    = !!s.notify_new_orders;
+    document.getElementById('notifyReservations').checked = !!s.notify_reservations;
+
+  } catch (e) {
+    showToast(e.message || 'Settings load කරන්න බැරි වුණා', 'error');
+  }
 }
 
-async function updateProfile() {
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const phone = document.getElementById('profilePhone').value.trim();
-  const btn   = document.getElementById('updateProfileBtn');
+async function saveSettings(section, payload) {
+  const btnIds = {
+    restaurant:    'saveRestaurantBtn',
+    tax:           'saveTaxBtn',
+    receipt:       'saveReceiptBtn',
+    notifications: 'saveNotificationsBtn',
+  };
+  const btn = document.getElementById(btnIds[section]);
+  const originalText = btn.textContent;
   btn.disabled = true; btn.textContent = 'Saving...';
+
   try {
-    await API.updateUser(user.id, { name: user.name, phone });
-    showToast('Profile updated!', 'success');
+    await API.updateSettings(payload);
+    showToast('Settings saved!', 'success');
   } catch (e) {
-    showToast(e.message || 'Update කරන්න බැරි වුණා', 'error');
+    showToast(e.message || 'Save කරන්න බැරි වුණා', 'error');
   } finally {
-    btn.disabled = false; btn.textContent = '💾 Update Profile';
+    btn.disabled = false; btn.textContent = originalText;
   }
 }
 
@@ -117,6 +150,10 @@ function updateSummaryCards() {
   document.getElementById('activeUsers').textContent  = allUsers.filter(u => u.status === 'active').length;
   document.getElementById('adminUsers').textContent   = allUsers.filter(u => u.role === 'admin').length;
   document.getElementById('cashierUsers').textContent = allUsers.filter(u => u.role === 'cashier').length;
+  const kitchenEl = document.getElementById('kitchenUsers');
+  const waiterEl  = document.getElementById('waiterUsers');
+  if (kitchenEl) kitchenEl.textContent = allUsers.filter(u => u.role === 'kitchen_staff').length;
+  if (waiterEl)  waiterEl.textContent  = allUsers.filter(u => u.role === 'waiter').length;
 }
 
 function filterUsers() {
@@ -146,9 +183,14 @@ function renderUsers(users) {
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
 
   tbody.innerHTML = users.map(u => {
-    const roleBadge   = u.role === 'admin'
-      ? '<span style="background:#e8f0fe;color:#667eea;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Admin</span>'
-      : '<span style="background:#fef9e7;color:#d4ac0d;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Cashier</span>';
+    const roleBadgeMap = {
+      admin         : '<span style="background:#e8f0fe;color:#667eea;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Admin</span>',
+      cashier       : '<span style="background:#fef9e7;color:#d4ac0d;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Cashier</span>',
+      kitchen_staff : '<span style="background:#e8f8f2;color:#1abc9c;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Kitchen Staff</span>',
+      waiter        : '<span style="background:#fde8f8;color:#9b59b6;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Waiter</span>',
+    };
+    const roleBadge = roleBadgeMap[u.role]
+      || `<span style="background:#eee;color:#666;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">${u.role}</span>`;
     const statusBadge = u.status === 'active'
       ? '<span style="background:#d4edda;color:#155724;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Active</span>'
       : '<span style="background:#f8d7da;color:#721c24;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">Inactive</span>';
@@ -276,70 +318,6 @@ async function deleteUser(id) {
     await loadUsers();
   } catch (e) {
     showToast(e.message || 'Delete කරන්න බැරි වුණා', 'error');
-  }
-}
-
-
-// ============================================================
-//  PASSWORD CHANGE
-// ============================================================
-function openPasswordModal() {
-  document.getElementById('passwordForm').reset();
-  document.getElementById('strengthBar').style.width = '0';
-  document.getElementById('strengthText').textContent = 'Weak';
-  document.getElementById('passwordModal').classList.add('active');
-}
-
-function closePasswordModal() {
-  document.getElementById('passwordModal').classList.remove('active');
-}
-
-function updateStrengthMeter() {
-  const pw  = document.getElementById('newPassword').value;
-  const bar = document.getElementById('strengthBar');
-  const txt = document.getElementById('strengthText');
-  let score = 0;
-  if (pw.length >= 6)  score++;
-  if (pw.length >= 10) score++;
-  if (/[A-Z]/.test(pw)) score++;
-  if (/[0-9]/.test(pw)) score++;
-  if (/[^A-Za-z0-9]/.test(pw)) score++;
-
-  const levels = [
-    { w:'20%', color:'#e74c3c', label:'Weak' },
-    { w:'40%', color:'#e67e22', label:'Fair' },
-    { w:'60%', color:'#f1c40f', label:'Good' },
-    { w:'80%', color:'#2ecc71', label:'Strong' },
-    { w:'100%',color:'#27ae60', label:'Very Strong' },
-  ];
-  const lvl = levels[Math.min(score, 4)];
-  bar.style.width      = lvl.w;
-  bar.style.background = lvl.color;
-  txt.textContent      = lvl.label;
-  txt.style.color      = lvl.color;
-}
-
-async function changePassword() {
-  const current = document.getElementById('currentPassword').value;
-  const newPw   = document.getElementById('newPassword').value;
-  const confirm = document.getElementById('confirmPassword').value;
-
-  if (!current || !newPw || !confirm) { showToast('All fields required!', 'error'); return; }
-  if (newPw !== confirm) { showToast('Passwords do not match!', 'error'); return; }
-  if (newPw.length < 6) { showToast('Minimum 6 characters!', 'error'); return; }
-
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const btn  = document.getElementById('savePasswordBtn');
-  btn.disabled = true; btn.textContent = 'Saving...';
-
-  try {
-    await API.updateUser(user.id, { password: newPw, current_password: current });
-    showToast('Password changed!', 'success');
-    closePasswordModal();
-  } catch (e) {
-    showToast(e.message || 'Password change කරන්න බැරි වුණා', 'error');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Change Password';
   }
 }
 

@@ -18,6 +18,25 @@ let editOrderType = 'dine-in';
 // Pay state
 let payOrderData  = null;
 
+// ✅ System Settings — receipt header/footer/logo/currency
+// backend eke default values save wela nathnam meva use wenawa (fallback)
+let posSettings = {
+  restaurant_name  : 'Lemonjo Restaurant',
+  receipt_header   : 'CHEFMATE POS',
+  receipt_footer   : 'Thank you for your visit!',
+  print_logo       : true,
+  currency_symbol  : 'Rs.',
+};
+
+async function loadPosSettings() {
+  try {
+    const res = await API.getSettings();
+    Object.assign(posSettings, res.data);
+  } catch (e) {
+    console.error('Settings load failed, using defaults', e);
+  }
+}
+
 // ─────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
 
@@ -62,7 +81,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('printBillBtn').addEventListener('click', doPrintBill);
   document.getElementById('payModal').addEventListener('click', e => { if (e.target.id === 'payModal') closePayModal(); });
 
-  await Promise.all([loadOrders(), loadProducts()]);
+  await Promise.all([loadOrders(), loadProducts(), loadPosSettings()]);
 });
 
 
@@ -132,7 +151,7 @@ function clearFilters() {
 function renderTable() {
   const tbody = document.getElementById('ordersTableBody');
   if (!filteredOrders.length) {
-    tbody.innerHTML = `<tr class="state-row"><td colspan="9">Orders නැහැ</td></tr>`;
+    tbody.innerHTML = `<tr class="state-row"><td colspan="9">No Orders</td></tr>`;
     return;
   }
   const paged = filteredOrders.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
@@ -154,15 +173,27 @@ function renderTable() {
         <td><span class="badge ${bc}">${capitalize(o.status)}</span></td>
         <td style="white-space:nowrap;color:#666;font-size:12px">${dt}</td>
         <td style="text-align:center;white-space:nowrap">
-          <button class="btn-icon btn-edit"   onclick="openEditModal(${o.id})" title="Edit"><i class="fa fa-pen"></i></button>
-          <button class="btn-icon btn-delete" onclick="deleteOrder(${o.id})"   title="Delete" style="margin-left:6px"><i class="fa fa-trash"></i></button>
+          ${(()=>{
+            const _u = JSON.parse(localStorage.getItem('user')||'{}');
+            const _locked = o.status==='completed'||o.status==='cancelled';
+            const editBtn = _locked
+              ? `<button class="btn-icon btn-edit" disabled title="Cannot edit ${o.status} order" style="opacity:0.35;cursor:not-allowed"><i class="fa fa-pen"></i></button>`
+              : `<button class="btn-icon btn-edit" onclick="openEditModal(${o.id})" title="Edit"><i class="fa fa-pen"></i></button>`;
+            const printBtn = o.status === 'completed'
+              ? `<button class="btn-icon" onclick="printReceiptDirect(${o.id})" title="Print Receipt" style="margin-left:6px;background:#e8f5e9;color:#27ae60;"><i class="fa fa-print"></i></button>`
+              : '';
+            const deleteBtn = _u.role==='cashier'
+              ? ''
+              : `<button class="btn-icon btn-delete" onclick="deleteOrder(${o.id})" title="Delete" style="margin-left:6px"><i class="fa fa-trash"></i></button>`;
+            return editBtn + printBtn + deleteBtn;
+          })()}
         </td>
       </tr>`;
   }).join('');
 }
 
 function setTableState(s) {
-  const m = {loading:'Loading orders...',error:'Orders load කරන්න බැරි වුණා'};
+  const m = {loading:'Loading orders...',error:'Cannot Load Orders'};
   document.getElementById('ordersTableBody').innerHTML =
     `<tr class="state-row"><td colspan="9">${m[s]}</td></tr>`;
 }
@@ -209,6 +240,12 @@ async function openEditModal(orderId) {
   const order = allOrders.find(o => o.id === orderId);
   if (!order) return;
 
+  // Block editing completed or cancelled orders
+  if (order.status === 'completed' || order.status === 'cancelled') {
+    showToast(`${capitalize(order.status)} orders edit කරන්න බැහැ`, 'error');
+    return;
+  }
+
   editOrderData = order;
   editOrderType = order.order_type;
 
@@ -230,6 +267,11 @@ async function openEditModal(orderId) {
   document.getElementById('sumTaxRow').style.display = order.order_type === 'dine-in' ? 'flex' : 'none';
 
   renderEditItems();
+
+  // Hide "add product" row for ready orders
+  const addRow = document.querySelector('.add-product-row');
+  if (addRow) addRow.style.display = order.status === 'ready' ? 'none' : 'flex';
+
   document.getElementById('editModal').classList.add('active');
 }
 
@@ -251,23 +293,26 @@ function renderEditItems() {
     return;
   }
 
+  const _isReady = editOrderData?.status === 'ready';
+
   list.innerHTML = editItems.map((item, idx) => `
     <div class="edit-item-row">
       <div class="edit-item-name">${item.name}</div>
       <div class="qty-ctrl">
-        <button class="qty-minus" onclick="changeQty(${idx}, -1)">−</button>
+        <button class="qty-minus" ${_isReady ? 'disabled style="opacity:0.35;cursor:not-allowed"' : `onclick="changeQty(${idx}, -1)"`}>−</button>
         <span class="qty-num">${item.quantity}</span>
-        <button class="qty-plus" onclick="changeQty(${idx}, +1)">+</button>
+        <button class="qty-plus"  ${_isReady ? 'disabled style="opacity:0.35;cursor:not-allowed"' : `onclick="changeQty(${idx}, +1)"`}>+</button>
       </div>
       <div class="edit-item-price">Rs.${Number(item.unit_price).toLocaleString()}</div>
       <div class="edit-item-total">Rs.${(item.unit_price * item.quantity).toLocaleString()}</div>
-      <button class="btn-remove-item" onclick="removeItem(${idx})" title="Remove">✕</button>
+      <button class="btn-remove-item" ${_isReady ? 'disabled style="opacity:0.35;cursor:not-allowed"' : `onclick="removeItem(${idx})"`} title="Remove">✕</button>
     </div>`).join('');
 
   updateEditSummary();
 }
 
 function changeQty(idx, delta) {
+  if (editOrderData?.status === 'ready') { showToast('Ready order quantity change කරන්න බැහැ', 'error'); return; }
   editItems[idx].quantity = Math.max(1, editItems[idx].quantity + delta);
   renderEditItems();
 }
@@ -278,6 +323,12 @@ function removeItem(idx) {
 }
 
 function addProductToEdit() {
+  // Block adding items when order is ready
+  if (editOrderData?.status === 'ready') {
+    showToast('Ready order එකට items add කරන්න බැහැ', 'error');
+    return;
+  }
+
   const sel = document.getElementById('addProductSelect');
   const qty = parseInt(document.getElementById('addProductQty').value) || 1;
   const opt = sel.options[sel.selectedIndex];
@@ -314,7 +365,7 @@ function updateEditSummary() {
 //  CONFIRM ORDER (save + kitchen token)
 // ============================================================
 async function confirmOrderChanges() {
-  if (!editItems.length) { showToast('Items නැහැ!', 'error'); return; }
+  if (!editItems.length) { showToast('No Items', 'error'); return; }
 
   const btn = document.getElementById('confirmOrderBtn');
   btn.disabled = true; btn.textContent = 'Saving...';
@@ -351,7 +402,7 @@ async function confirmOrderChanges() {
     closeEditModal();
     await loadOrders();
   } catch (err) {
-    showToast(err.message || 'Save කරන්න බැරි වුණා', 'error');
+    showToast(err.message || 'Cannot Save', 'error');
   } finally {
     btn.disabled = false; btn.textContent = '🍳 Confirm Order';
   }
@@ -362,7 +413,7 @@ async function confirmOrderChanges() {
 //  PAY MODAL
 // ============================================================
 function openPayModal() {
-  if (!editItems.length) { showToast('Items නැහැ!', 'error'); return; }
+  if (!editItems.length) { showToast('No Items!', 'error'); return; }
 
   const subtotal = editItems.reduce((s,i) => s + i.unit_price * i.quantity, 0);
   const tax      = editOrderType === 'dine-in' ? subtotal * 0.05 : 0;
@@ -421,7 +472,7 @@ function doPrintBill() {
     <tr>
       <td style="padding:6px 0;border-bottom:1px dashed #eee">${i.name}</td>
       <td style="text-align:center;padding:6px 4px;border-bottom:1px dashed #eee">${i.quantity}</td>
-      <td style="text-align:right;padding:6px 0;border-bottom:1px dashed #eee">Rs.${(i.unit_price*i.quantity).toLocaleString()}</td>
+      <td style="text-align:right;padding:6px 0;border-bottom:1px dashed #eee">${posSettings.currency_symbol}${(i.unit_price*i.quantity).toLocaleString()}</td>
     </tr>`).join('');
 
   const win = window.open('','_blank','width=400,height=680');
@@ -429,8 +480,9 @@ function doPrintBill() {
   <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;padding:20px;font-size:13px}@media print{body{padding:0}}</style>
   </head><body>
     <div style="text-align:center;margin-bottom:16px">
-      <div style="font-size:22px;font-weight:bold;letter-spacing:2px">CHEFMATE POS</div>
-      <div style="color:#888;font-size:13px">Lemonjo Restaurant</div>
+      ${posSettings.print_logo ? `<div style="font-size:26px;margin-bottom:2px">🍽️</div>` : ''}
+      <div style="font-size:22px;font-weight:bold;letter-spacing:2px">${posSettings.receipt_header}</div>
+      <div style="color:#888;font-size:13px">${posSettings.restaurant_name}</div>
       <div style="color:#888;font-size:12px;margin-top:4px">${timeStr}</div>
     </div>
     <div style="border-top:2px dashed #333;border-bottom:2px dashed #333;padding:10px 0;margin-bottom:14px;font-size:13px">
@@ -444,14 +496,14 @@ function doPrintBill() {
       <tbody>${itemsHTML}</tbody>
     </table>
     <div style="border-top:1px solid #ddd;padding-top:10px;font-size:13px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Subtotal:</span><span>Rs.${payOrderData.subtotal.toFixed(2)}</span></div>
-      ${payOrderData.tax>0?`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Service Charge (5%):</span><span>Rs.${payOrderData.tax.toFixed(2)}</span></div>`:''}
-      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:bold;border-top:2px solid #333;padding-top:8px;margin-top:4px"><span>TOTAL:</span><span>Rs.${payOrderData.total.toFixed(2)}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Cash Received:</span><span>Rs.${cash.toFixed(2)}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-top:4px;font-weight:bold;color:#155724"><span>Balance:</span><span>Rs.${balance.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Subtotal:</span><span>${posSettings.currency_symbol}${payOrderData.subtotal.toFixed(2)}</span></div>
+      ${payOrderData.tax>0?`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Service Charge:</span><span>${posSettings.currency_symbol}${payOrderData.tax.toFixed(2)}</span></div>`:''}
+      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:bold;border-top:2px solid #333;padding-top:8px;margin-top:4px"><span>TOTAL:</span><span>${posSettings.currency_symbol}${payOrderData.total.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Cash Received:</span><span>${posSettings.currency_symbol}${cash.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-weight:bold;color:#155724"><span>Balance:</span><span>${posSettings.currency_symbol}${balance.toFixed(2)}</span></div>
     </div>
     <div style="text-align:center;margin-top:20px;color:#888;font-size:12px;border-top:1px dashed #ccc;padding-top:12px">
-      ★ Thank you for dining with us! ★<br>Please visit again!
+      ${(posSettings.receipt_footer || '').replace(/\n/g, '<br>')}
     </div>
     <script>window.onload=function(){window.print();window.onafterprint=function(){window.close();};};<\/script>
   </body></html>`);
@@ -509,18 +561,84 @@ function printKitchenToken(order, items) {
 }
 
 
+
+// ============================================================
+//  PRINT RECEIPT DIRECT (completed orders — no pay modal)
+// ============================================================
+function printReceiptDirect(orderId) {
+  const order = allOrders.find(o => o.id === orderId);
+  if (!order) return;
+
+  const items     = order.order_items || [];
+  const subtotal  = parseFloat(order.subtotal  || 0);
+  const tax       = parseFloat(order.service_charge || 0);
+  const total     = parseFloat(order.total     || 0);
+  const orderType = order.order_type;
+  const tableInfo = order.table ? `Table ${order.table.number}` : 'Takeaway';
+
+  const now     = new Date();
+  const timeStr = now.toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  const itemsHTML = items.map(i => `
+    <tr>
+      <td style="padding:6px 0;border-bottom:1px dashed #eee">${i.product?.name || 'Item'}</td>
+      <td style="text-align:center;padding:6px 4px;border-bottom:1px dashed #eee">${i.quantity}</td>
+      <td style="text-align:right;padding:6px 0;border-bottom:1px dashed #eee">${posSettings.currency_symbol}${(parseFloat(i.unit_price)*i.quantity).toLocaleString()}</td>
+    </tr>`).join('');
+
+  const win = window.open('','_blank','width=400,height=640');
+  win.document.write(`<!DOCTYPE html><html><head><title>Receipt</title>
+  <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;padding:20px;font-size:13px}@media print{body{padding:0}}</style>
+  </head><body>
+    <div style="text-align:center;margin-bottom:16px">
+      ${posSettings.print_logo ? `<div style="font-size:26px;margin-bottom:2px">🍽️</div>` : ''}
+      <div style="font-size:22px;font-weight:bold;letter-spacing:2px">${posSettings.receipt_header}</div>
+      <div style="color:#888;font-size:13px">${posSettings.restaurant_name}</div>
+      <div style="color:#888;font-size:12px;margin-top:4px">${timeStr}</div>
+      <div style="display:inline-block;margin-top:6px;padding:2px 10px;border:1px solid #27ae60;border-radius:20px;color:#27ae60;font-size:11px;font-weight:bold;">REPRINT</div>
+    </div>
+    <div style="border-top:2px dashed #333;border-bottom:2px dashed #333;padding:10px 0;margin-bottom:14px;font-size:13px">
+      <div style="display:flex;justify-content:space-between"><span><b>Order #:</b></span><span>${order.order_number||'#'+order.id}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><span><b>Type:</b></span><span>${orderType==='dine-in'?'🪑 Dine-In':'📦 Takeaway'}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><span><b>${orderType==='dine-in'?'Table:':'Customer:'}</b></span><span>${orderType==='dine-in'?tableInfo:(order.customer_name||'—')}</span></div>
+      ${orderType==='dine-in'&&order.customer_name?`<div style="display:flex;justify-content:space-between;margin-top:4px"><span><b>Customer:</b></span><span>${order.customer_name}</span></div>`:''}
+    </div>
+    <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:14px">
+      <thead><tr style="border-bottom:2px solid #333"><th style="text-align:left;padding-bottom:6px">Item</th><th style="text-align:center;padding-bottom:6px">Qty</th><th style="text-align:right;padding-bottom:6px">Amount</th></tr></thead>
+      <tbody>${itemsHTML}</tbody>
+    </table>
+    <div style="border-top:1px solid #ddd;padding-top:10px;font-size:13px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Subtotal:</span><span>${posSettings.currency_symbol}${subtotal.toFixed(2)}</span></div>
+      ${tax>0?`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Service Charge:</span><span>${posSettings.currency_symbol}${tax.toFixed(2)}</span></div>`:''}
+      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:bold;border-top:2px solid #333;padding-top:8px;margin-top:4px"><span>TOTAL:</span><span>${posSettings.currency_symbol}${total.toFixed(2)}</span></div>
+    </div>
+    <div style="text-align:center;margin-top:20px;color:#888;font-size:12px;border-top:1px dashed #ccc;padding-top:12px">
+      ${(posSettings.receipt_footer || '').replace(/\n/g, '<br>')}
+    </div>
+    <script>window.onload=function(){window.print();window.onafterprint=function(){window.close();};};<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
 // ============================================================
 //  DELETE ORDER
 // ============================================================
 async function deleteOrder(id) {
+  // Cashiers are not allowed to delete orders
+  const _user = JSON.parse(localStorage.getItem('user') || '{}');
+  if (_user.role === 'cashier') {
+    showToast('You do not have permission to delete orders.', 'error');
+    return;
+  }
+
   const o = allOrders.find(x => x.id===id);
-  if (!confirm(`Order ${o?.order_number||'#'+id} delete කරන්නද?`)) return;
+  if (!confirm(`Order ${o?.order_number||'#'+id} Do you want to delete?`)) return;
   try {
     if (API.deleteOrder) { await API.deleteOrder(id); }
     else { await apiRequest(`/orders/${id}`, { method:'DELETE' }); }
     showToast('Order deleted!', 'success');
     await loadOrders();
-  } catch (err) { showToast(err.message||'Delete කරන්න බැරි වුණා', 'error'); }
+  } catch (err) { showToast(err.message||'Cannot Delete', 'error'); }
 }
 
 

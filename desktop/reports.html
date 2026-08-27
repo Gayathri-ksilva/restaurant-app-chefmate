@@ -12,70 +12,84 @@
   <link rel="stylesheet" href="styles/reports.css">
   <!-- Chart.js Library -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="scripts/api-config.js"></script>
+  <script src="scripts/auth.js"></script>
 </head>
 <body>
   <div class="container">
     <!-- Sidebar -->
-     <div class="sidebar">
+    <div class="sidebar">
       <div class="logo">
         <h2>CHEFMATE</h2>
       </div>
        
       <nav class="nav-menu">
 
-  <!-- Dashboard -->
-  <a href="dashboard.html" class="nav-item active">
-    <i class="fa fa-chart-line"></i>
-    <span>Dashboard</span>
-  </a>
+        <!-- සියලු roles -->
+        <a href="dashboard.html" class="nav-item active" data-nav="nav-dashboard">
+          <i class="fa fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
 
-  <!-- Users -->
-  <a href="settings.html" class="nav-item">
-    <i class="fa fa-user"></i>
-    <span>User Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="settings.html" class="nav-item" data-nav="nav-users">
+          <i class="fa fa-user"></i>
+          <span>User Management</span>
+        </a>
 
-  <!-- Table -->
-  <a href="tables.html" class="nav-item">
-    <i class="fa fa-chair"></i>
-    <span>Table Management</span>
-  </a>
+        <!-- Admin, Cashier, Waiter -->
+        <a href="tables.html" class="nav-item" data-nav="nav-tables">
+          <i class="fa fa-chair"></i>
+          <span>Table Management</span>
+        </a>
 
-  <!-- Category -->
-  <a href="menu.html" class="nav-item">
-    <i class="fa fa-layer-group"></i>
-    <span>Menu Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="menu.html" class="nav-item" data-nav="nav-menu">
+          <i class="fa fa-layer-group"></i>
+          <span>Menu Management</span>
+        </a>
 
-  <!-- Order -->
-  <div class="nav-item has-submenu">
-    <div class="nav-left">
-      <i class="fa fa-cart-shopping"></i>
-      <span>Order Management</span>
-    </div>
-    <i class="fa fa-chevron-right arrow"></i>
-  </div>
-  <div class="submenu">
-    <a href="orders.html" class="sub-item">
-      <i class="fa fa-plus-circle"></i> Add Order
-    </a>
-    <a href="manage-order.html" class="sub-item">
-      <i class="fa fa-clipboard-list"></i> Manage Order
-    </a>
-  </div>
+        <!-- Admin, Cashier -->
+        <div class="nav-item has-submenu" data-nav="nav-orders">
+          <div class="nav-left">
+            <i class="fa fa-cart-shopping"></i>
+            <span>Order Management</span>
+          </div>
+          <i class="fa fa-chevron-right arrow"></i>
+        </div>
+        <div class="submenu" data-nav="nav-orders">
+          <a href="orders.html" class="sub-item">
+            <i class="fa fa-plus-circle"></i> Add Order
+          </a>
+          <a href="manage-order.html" class="sub-item">
+            <i class="fa fa-clipboard-list"></i> Manage Order
+          </a>
+        </div>
 
-  <!-- Report -->
-  <a href="reports.html" class="nav-item">
-    <i class="fa fa-chart-pie"></i>
-    <span>Report</span>
-  </a>
+        <!-- Kitchen Staff, Admin -->
+        <a href="kitchen.html" class="nav-item" data-nav="nav-kitchen">
+          <i class="fa fa-fire-burner"></i>
+          <span>Kitchen Display</span>
+        </a>
 
-</nav>
+        <!-- Waiter, Admin -->
+        <a href="waiter.html" class="nav-item" data-nav="nav-waiter">
+          <i class="fa fa-bell-concierge"></i>
+          <span>Waiter Display</span>
+        </a>
 
+        <!-- Admin only -->
+        <a href="reports.html" class="nav-item" data-nav="nav-reports">
+          <i class="fa fa-chart-pie"></i>
+          <span>Report</span>
+        </a>
+
+      </nav>
 
       <div class="logout">
-        <a href="index.html" class="nav-item">
+        <a href="#" class="nav-item" id="logout-btn">
+          <i class="fa fa-right-from-bracket"></i>
           Logout
         </a>
       </div>
@@ -86,12 +100,6 @@
       <div class="header">
         <h1>Reports & Analytics</h1>
         <div class="header-actions">
-          <button class="btn btn-secondary" id="printReportBtn">
-            🖨️ Print
-          </button>
-          <button class="btn btn-secondary" id="exportPdfBtn">
-            📄 Export PDF
-          </button>
           <button class="btn btn-primary" id="exportExcelBtn">
             📊 Export Excel
           </button>
@@ -170,37 +178,7 @@
         </div>
       </div>
 
-      <!-- Charts Row 1 -->
-      <div class="charts-row">
-        <!-- Revenue Chart -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>📈 Revenue Trend</h3>
-            <select id="revenueChartPeriod" class="chart-filter">
-              <option value="daily">Daily</option>
-              <option value="weekly" selected>Weekly</option>
-              <option value="monthly">Monthly</option>
-            </select>
-          </div>
-          <div class="chart-container">
-            <canvas id="revenueChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Orders Chart -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>📊 Orders Overview</h3>
-            <select id="ordersChartType" class="chart-filter">
-              <option value="line">Line Chart</option>
-              <option value="bar" selected>Bar Chart</option>
-            </select>
-          </div>
-          <div class="chart-container">
-            <canvas id="ordersChart"></canvas>
-          </div>
-        </div>
-      </div>
+   
 
       <!-- Charts Row 2 -->
       <div class="charts-row">
@@ -227,79 +205,6 @@
         </div>
       </div>
 
-      <!-- Detailed Tables -->
-      <div class="tables-row">
-        <!-- Sales by Category -->
-        <div class="table-card">
-          <div class="table-header">
-            <h3>📋 Sales by Category</h3>
-          </div>
-          <table class="report-table">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Items Sold</th>
-                <th>Revenue</th>
-                <th>% of Total</th>
-              </tr>
-            </thead>
-            <tbody id="categoryTableBody">
-              <!-- Data will be loaded here -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Sales by Time -->
-        <div class="table-card">
-          <div class="table-header">
-            <h3>⏰ Sales by Time of Day</h3>
-          </div>
-          <table class="report-table">
-            <thead>
-              <tr>
-                <th>Time Period</th>
-                <th>Orders</th>
-                <th>Revenue</th>
-                <th>Avg Order Value</th>
-              </tr>
-            </thead>
-            <tbody id="timeTableBody">
-              <!-- Data will be loaded here -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Performance Metrics -->
-      <div class="metrics-card">
-        <h3>📊 Performance Metrics</h3>
-        <div class="metrics-grid">
-          <div class="metric-item">
-            <div class="metric-label">Peak Hour</div>
-            <div class="metric-value" id="peakHour">12:00 PM - 1:00 PM</div>
-          </div>
-          <div class="metric-item">
-            <div class="metric-label">Most Popular Day</div>
-            <div class="metric-value" id="popularDay">Friday</div>
-          </div>
-          <div class="metric-item">
-            <div class="metric-label">Avg. Items per Order</div>
-            <div class="metric-value" id="avgItems">3.2 items</div>
-          </div>
-          <div class="metric-item">
-            <div class="metric-label">Customer Satisfaction</div>
-            <div class="metric-value" id="satisfaction">4.5/5.0 ⭐</div>
-          </div>
-          <div class="metric-item">
-            <div class="metric-label">Repeat Customer Rate</div>
-            <div class="metric-value" id="repeatRate">68%</div>
-          </div>
-          <div class="metric-item">
-            <div class="metric-label">Avg. Service Time</div>
-            <div class="metric-value" id="serviceTime">18 mins</div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 

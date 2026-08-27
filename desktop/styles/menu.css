@@ -34,7 +34,7 @@
 
 .filter-input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: #f4d430;
 }
 
 /* Table Card */
@@ -186,7 +186,7 @@
 }
 
 .action-btn.edit {
-  background: #667eea;
+  background: #f4d430;
   color: white;
 }
 
@@ -305,7 +305,7 @@
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: #f4d430;
 }
 
 .checkbox-label {
@@ -366,7 +366,7 @@
 }
 
 .category-btn.edit {
-  background: #667eea;
+  background: #f4d430;
   color: white;
 }
 
@@ -405,7 +405,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f4d430 0%, #f2df53 100%);
   color: white;
 }
 

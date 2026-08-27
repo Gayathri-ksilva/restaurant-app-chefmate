@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHEFMATE - Kitchen Display</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/dashboard.css">
+  <script src="scripts/api-config.js"></script>
+  <script src="scripts/auth.js"></script> 
+  <style>
+    /* ── Kitchen-specific styles (light theme) ── */
+
+    .kitchen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .kitchen-header h1 {
+      font-size: 32px;
+      color: #333;
+    }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #a5d6a7;
+    }
+
+    .live-dot {
+      width: 8px; height: 8px;
+      background: #4caf50;
+      border-radius: 50%;
+      animation: blink 1.2s infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .refresh-btn {
+      background: white;
+      border: 2px solid #e0e0e0;
+      color: #666;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: 'Segoe UI', sans-serif;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .refresh-btn:hover { border-color: #f4d430; color: #333; }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-pill {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-pill .num {
+      font-size: 28px;
+      font-weight: 700;
+      color: #333;
+      line-height: 1;
+    }
+
+    .stat-pill .lbl { font-size: 12px; color: #666; margin-top: 3px; }
+
+    .stat-pill.pending .num { color: #e65100; }
+    .stat-pill.done .num    { color: #2e7d32; }
+    .stat-pill.today .num   { color: #1565c0; }
+
+    /* ── Orders Grid ── */
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: #999;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e0e0e0;
+    }
+
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    /* ── Order Card ── */
+    .order-card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+    .order-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+    .order-card.pending   { border-top: 4px solid #f59e0b; }
+    .order-card.ready     { border-top: 4px solid #4caf50; background: #f9fdf9; }
+    .order-card.completing{ border-top: 4px solid #4caf50; opacity: 0.7; }
+
+    .card-top {
+      background: #f5f5f5;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .order-num { font-size: 15px; font-weight: 700; color: #333; }
+
+    .tags { display: flex; gap: 6px; align-items: center; }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .tag.table    { background: #e3f2fd; color: #1565c0; }
+    .tag.takeaway { background: #f3e5f5; color: #7b1fa2; }
+    .tag.dinein   { background: #e8f5e9; color: #2e7d32; }
+
+    /* Items */
+    .items-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #f9f9f9;
+      border-radius: 8px;
+      border: 1px solid #f0f0f0;
+    }
+
+    .item-icon { font-size: 22px; }
+    .item-name { flex: 1; font-size: 14px; color: #333; font-weight: 500; }
+    .item-qty {
+      background: #f4d430;
+      color: #333;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      min-width: 30px;
+      text-align: center;
+    }
+
+    /* Card Footer */
+    .card-foot {
+      padding: 10px 16px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+    }
+
+    .order-time { font-size: 12px; color: #999; display: flex; align-items: center; gap: 5px; }
+
+    .wait-timer {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .wait-timer.ok    { background: #e8f5e9; color: #2e7d32; }
+    .wait-timer.warn  { background: #fff3e0; color: #e65100; }
+    .wait-timer.urgent{ background: #ffebee; color: #c62828; animation: pulse 1s infinite; }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+    /* Action Button */
+    .action-btn {
+      margin: 0 12px 12px;
+      width: calc(100% - 24px);
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Segoe UI', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .action-btn.mark-ready {
+      background: linear-gradient(135deg, #f2df53 0%, #f4d430 100%);
+      color: #333;
+    }
+
+    .action-btn.mark-ready:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(244,212,48,0.4); }
+
+    .action-btn.done {
+      background: #e8f5e9;
+      color: #2e7d32;
+      cursor: default;
+      border: 1.5px solid #a5d6a7;
+    }
+
+    .action-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+    /* Empty / Loading */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: #999;
+    }
+
+    .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 20px; color: #666; margin-bottom: 8px; }
+
+    .loading-wrap { text-align: center; padding: 80px; color: #999; }
+
+    .spinner {
+      width: 38px; height: 38px;
+      border: 3px solid #e0e0e0;
+      border-top-color: #f4d430;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Sidebar — reuses dashboard.css styles exactly -->
+ <div class="sidebar">
+      <div class="logo">
+        <h2>CHEFMATE</h2>
+      </div>
+       
+     <nav class="nav-menu">
+
+  <!-- සියලු roles -->
+  <a href="dashboard.html" class="nav-item active" data-nav="nav-dashboard">
+    <i class="fa fa-chart-line"></i>
+    <span>Dashboard</span>
+  </a>
+
+  <!-- Admin only -->
+  <a href="settings.html" class="nav-item" data-nav="nav-users">
+    <i class="fa fa-user"></i>
+    <span>User Management</span>
+  </a>
+
+  <!-- Admin, Cashier, Waiter -->
+  <a href="tables.html" class="nav-item" data-nav="nav-tables">
+    <i class="fa fa-chair"></i>
+    <span>Table Management</span>
+  </a>
+
+  <!-- Admin only -->
+  <a href="menu.html" class="nav-item" data-nav="nav-menu">
+    <i class="fa fa-layer-group"></i>
+    <span>Menu Management</span>
+  </a>
+
+  <!-- Admin, Cashier, Waiter -->
+  <div class="nav-item has-submenu" data-nav="nav-orders">
+    <div class="nav-left">
+      <i class="fa fa-cart-shopping"></i>
+      <span>Order Management</span>
+    </div>
+    <i class="fa fa-chevron-right arrow"></i>
+  </div>
+  <div class="submenu" data-nav="nav-orders">
+    <a href="orders.html" class="sub-item">
+      <i class="fa fa-plus-circle"></i> Add Order
+    </a>
+    <a href="manage-order.html" class="sub-item">
+      <i class="fa fa-clipboard-list"></i> Manage Order
+    </a>
+  </div>
+
+  <!-- Kitchen Staff, Admin -->
+  <a href="kitchen.html" class="nav-item" data-nav="nav-kitchen">
+    <i class="fa fa-fire-burner"></i>
+    <span>Kitchen Display</span>
+  </a>
+
+  <!-- Waiter, Admin -->
+  <a href="waiter.html" class="nav-item" data-nav="nav-waiter">
+    <i class="fa fa-bell-concierge"></i>
+    <span>Waiter Display</span>
+  </a>
+
+  <!-- Admin only -->
+  <a href="reports.html" class="nav-item" data-nav="nav-reports">
+    <i class="fa fa-chart-pie"></i>
+    <span>Report</span>
+  </a>
+
+</nav>
+
+
+      <div class="logout">
+        <a href="index.html" class="nav-item">
+          Logout
+        </a>
+      </div>
+    </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- Header -->
+    <div class="kitchen-header">
+      <h1>🍳 Kitchen Display</h1>
+      <div class="header-right">
+        <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+        <button class="refresh-btn" id="refreshBtn">
+          <i class="fa fa-rotate-right"></i> Refresh
+        </button>
+        <div class="user-info">
+          <span id="userName">Kitchen Staff</span>
+          <span class="badge" id="userBadge">Kitchen Staff</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-pill pending">
+        <i class="fa fa-clock" style="font-size:28px;color:#f59e0b;"></i>
+        <div>
+          <div class="num" id="pendingCount">0</div>
+          <div class="lbl">Preparing Now</div>
+        </div>
+      </div>
+      <div class="stat-pill done">
+        <i class="fa fa-check-circle" style="font-size:28px;color:#4caf50;"></i>
+        <div>
+          <div class="num" id="readyCount">0</div>
+          <div class="lbl">Paid & Done Today</div>
+        </div>
+      </div>
+      <div class="stat-pill today">
+        <i class="fa fa-chart-bar" style="font-size:28px;color:#1976d2;"></i>
+        <div>
+          <div class="num" id="todayCount">0</div>
+          <div class="lbl">Today Total</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders -->
+    <div id="ordersArea">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <p>Kitchen orders load කරනවා...</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="scripts/kitchen.js"></script>
+</body>
+</html>

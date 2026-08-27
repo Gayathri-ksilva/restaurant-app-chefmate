@@ -6,6 +6,7 @@
 let allProducts  = [];
 let allCategories = [];
 let editingProductId = null;
+let removeExistingImage = false; // flag to tell server to clear image
 
 document.addEventListener('DOMContentLoaded', async () => {
 
@@ -50,6 +51,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('cancelProductBtn').addEventListener('click', closeProductModal);
   document.getElementById('saveProductBtn').addEventListener('click', saveProduct);
 
+  // ─── Image Upload ─────────────────────────────────────────
+  document.getElementById('productImage').addEventListener('change', handleImageSelect);
+  document.getElementById('removeImageBtn').addEventListener('click', clearImagePreview);
+
   // ─── Category Modal Buttons ──────────────────────────────
   document.getElementById('manageCategoriesBtn').addEventListener('click', openCategoryModal);
   document.getElementById('closeCategoryModal').addEventListener('click', closeCategoryModal);
@@ -68,6 +73,48 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
 // ============================================================
+//  IMAGE UPLOAD HELPERS
+// ============================================================
+
+function handleImageSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  // Validate size (2MB)
+  if (file.size > 2 * 1024 * 1024) {
+    showToast('Image size is more than 2MB.!', 'error');
+    e.target.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById('imagePreview').src = ev.target.result;
+    document.getElementById('imagePreviewContainer').style.display = 'block';
+    document.getElementById('imageUploadLabel').style.display = 'none';
+    removeExistingImage = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImagePreview() {
+  document.getElementById('productImage').value = '';
+  document.getElementById('imagePreview').src = '';
+  document.getElementById('imagePreviewContainer').style.display = 'none';
+  document.getElementById('imageUploadLabel').style.display = 'flex';
+  removeExistingImage = true; // tell server to wipe existing image
+}
+
+function setImagePreviewFromUrl(url) {
+  if (!url) { clearImagePreview(); removeExistingImage = false; return; }
+  document.getElementById('imagePreview').src = url;
+  document.getElementById('imagePreviewContainer').style.display = 'block';
+  document.getElementById('imageUploadLabel').style.display = 'none';
+  removeExistingImage = false;
+}
+
+
+// ============================================================
 //  CATEGORIES
 // ============================================================
 
@@ -75,7 +122,6 @@ async function loadCategories() {
   try {
     const res  = await API.getCategories();
     allCategories = res.data || res;
-
     populateCategoryDropdowns();
     renderCategoriesList();
   } catch (error) {
@@ -84,14 +130,12 @@ async function loadCategories() {
 }
 
 function populateCategoryDropdowns() {
-  // Filter dropdown
   const filterSelect = document.getElementById('categoryFilter');
   filterSelect.innerHTML = '<option value="all">All Categories</option>';
   allCategories.forEach(cat => {
     filterSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
   });
 
-  // Product form dropdown
   const formSelect = document.getElementById('productCategory');
   formSelect.innerHTML = '<option value="">Select Category</option>';
   allCategories.forEach(cat => {
@@ -124,27 +168,26 @@ async function addCategory() {
   const input = document.getElementById('newCategoryName');
   const name  = input.value.trim();
   if (!name) return;
-
   try {
     await API.createCategory({ name });
     input.value = '';
     await loadCategories();
-    await loadProducts(); // refresh products too
+    await loadProducts();
     showToast('Category added!', 'success');
   } catch (error) {
-    showToast('Category add කරන්න බැරි වුණා', 'error');
+    showToast('Could not add category.', 'error');
   }
 }
 
 async function deleteCategory(id) {
-  if (!confirm('මේ category delete කරන්නද?')) return;
+  if (!confirm('Should I delete this category?')) return;
   try {
     await API.deleteCategory(id);
     await loadCategories();
     await loadProducts();
     showToast('Category deleted!', 'success');
   } catch (error) {
-    showToast('Delete කරන්න බැරි වුණා', 'error');
+    showToast('Cannot deleted', 'error');
   }
 }
 
@@ -180,7 +223,7 @@ async function loadProducts() {
     tbody.innerHTML = `
       <tr>
         <td colspan="8" style="text-align:center;padding:30px;color:#e74c3c;">
-          Products load කරන්න බැරි වුණා
+          Cannot loaded products
         </td>
       </tr>`;
   }
@@ -199,14 +242,19 @@ function renderProducts(products) {
   emptyState.style.display = 'none';
 
   tbody.innerHTML = products.map(product => {
-    const catName  = allCategories.find(c => c.id === product.category_id)?.name || '—';
-    const status   = product.available ? 'available' : 'unavailable';
+    const catName    = allCategories.find(c => c.id === product.category_id)?.name || '—';
+    const status     = product.available ? 'available' : 'unavailable';
     const statusLabel = product.available ? 'Available' : 'Out of Stock';
+
+    // Image or emoji fallback — uniform 44×44
+    const imageCell = product.image_url
+      ? `<img src="${product.image_url}" alt="${product.name}" class="product-thumb">`
+      : `<div class="product-icon-fallback">${product.icon || '🍽️'}</div>`;
 
     return `
       <tr>
         <td><input type="checkbox" class="product-checkbox" value="${product.id}"></td>
-        <td style="font-size:24px;">${product.icon || '🍽️'}</td>
+        <td>${imageCell}</td>
         <td><strong>${product.name}</strong></td>
         <td>${catName}</td>
         <td>Rs. ${Number(product.price).toLocaleString()}</td>
@@ -216,10 +264,10 @@ function renderProducts(products) {
         </td>
         <td>
           <button class="btn btn-secondary btn-sm" onclick="openProductModal(${product.id})">
-            ✏️ Edit
+             Edit
           </button>
           <button class="btn btn-sm" style="background:#e74c3c;color:white;" onclick="deleteProduct(${product.id})">
-            🗑️ Delete
+             Delete
           </button>
         </td>
       </tr>`;
@@ -248,25 +296,31 @@ function filterProducts() {
 
 function openProductModal(productId = null) {
   editingProductId = productId;
+  removeExistingImage = false;
   const modal = document.getElementById('productModal');
   const title = document.getElementById('modalTitle');
 
   // Clear form
   document.getElementById('productForm').reset();
   document.getElementById('productId').value = '';
+  clearImagePreview();
+  removeExistingImage = false; // reset after clearImagePreview sets it true
 
   if (productId) {
-    // Edit mode
     title.textContent = 'Edit Product';
     const product = allProducts.find(p => p.id === productId);
     if (product) {
-      document.getElementById('productId').value          = product.id;
-      document.getElementById('productName').value        = product.name;
-      document.getElementById('productIcon').value        = product.icon || '';
-      document.getElementById('productCategory').value   = product.category_id;
-      document.getElementById('productPrice').value       = product.price;
-      document.getElementById('productDescription').value = product.description || '';
-      document.getElementById('productAvailable').checked = product.available;
+      document.getElementById('productId').value           = product.id;
+      document.getElementById('productName').value         = product.name;
+      document.getElementById('productCategory').value     = product.category_id;
+      document.getElementById('productPrice').value        = product.price;
+      document.getElementById('productDescription').value  = product.description || '';
+      document.getElementById('productAvailable').checked  = product.available;
+
+      // Show existing image if any
+      if (product.image_url) {
+        setImagePreviewFromUrl(product.image_url);
+      }
     }
   } else {
     title.textContent = 'Add New Product';
@@ -283,34 +337,49 @@ function closeProductModal() {
 
 async function saveProduct() {
   const name        = document.getElementById('productName').value.trim();
-  const icon        = document.getElementById('productIcon').value.trim();
   const category_id = document.getElementById('productCategory').value;
   const price       = document.getElementById('productPrice').value;
   const description = document.getElementById('productDescription').value.trim();
-  const available = document.getElementById('productAvailable').checked;
+  const available   = document.getElementById('productAvailable').checked;
+  const imageFile   = document.getElementById('productImage').files[0];
 
   if (!name || !category_id || !price) {
-    showToast('Name, Category සහ Price required!', 'error');
+    showToast('Name, Category and Price required!', 'error');
     return;
   }
 
-  const data = { name, icon, category_id, price, description, available };
+  // Use FormData so we can send the image file
+  const formData = new FormData();
+  formData.append('name', name);
+  formData.append('category_id', category_id);
+  formData.append('price', price);
+  formData.append('description', description);
+  formData.append('available', available ? '1' : '0');
+  if (imageFile) {
+    formData.append('image', imageFile);
+  }
+  if (removeExistingImage) {
+    formData.append('remove_image', '1');
+  }
+
   const saveBtn = document.getElementById('saveProductBtn');
   saveBtn.disabled = true;
   saveBtn.textContent = 'Saving...';
 
   try {
     if (editingProductId) {
-      await API.updateProduct(editingProductId, data);
+      // Laravel requires _method=PUT for FormData patch-throughs
+      formData.append('_method', 'PUT');
+      await API.updateProductForm(editingProductId, formData);
       showToast('Product updated!', 'success');
     } else {
-      await API.createProduct(data);
+      await API.createProductForm(formData);
       showToast('Product added!', 'success');
     }
     closeProductModal();
     await loadProducts();
   } catch (error) {
-    showToast('Save කරන්න බැරි වුණා. නැවත try කරන්න.', 'error');
+    showToast('Could not save. Please try again.', 'error');
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = 'Save Product';
@@ -318,13 +387,13 @@ async function saveProduct() {
 }
 
 async function deleteProduct(id) {
-  if (!confirm('මේ product delete කරන්නද?')) return;
+  if (!confirm('Do you want to delete this product?')) return;
   try {
     await API.deleteProduct(id);
     showToast('Product deleted!', 'success');
     await loadProducts();
   } catch (error) {
-    showToast('Delete කරන්න බැරි වුණා', 'error');
+    showToast('Could not delete', 'error');
   }
 }
 

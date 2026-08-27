@@ -1,562 +1,383 @@
-// ========================================
-// Reports & Analytics - Complete Code
-// ========================================
+// ============================================================
+//  CHEFMATE – Reports & Analytics  |  FINAL API-connected
+//  Place at: scripts/reports.js
+// ============================================================
 
-// Global Variables
-let revenueChart = null;
-let ordersChart = null;
-let paymentChart = null;
+// ── Electron + nodeIntegration fix: re-assign XLSX from require ──
+if (typeof window !== 'undefined' && typeof window.require === 'function') {
+  try {
+    const _XLSX = window.require('xlsx');
+    if (_XLSX && _XLSX.utils) window.XLSX = _XLSX;
+  } catch(e) { /* browser fallback — CDN XLSX is used */ }
+}
+
+let revenueChart   = null;
+let ordersChart    = null;
 let orderTypeChart = null;
+let _lastReportData = null;
 
-// Sample Report Data
-let reportData = {
-  revenue: {
-    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    data: [12500, 15600, 14200, 18900, 21400, 25800, 19300]
-  },
-  orders: {
-    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    data: [42, 56, 48, 67, 78, 89, 65]
-  },
-  payments: {
-    labels: ['Cash', 'Card', 'Online'],
-    data: [45, 35, 20]
-  },
-  orderTypes: {
-    labels: ['Dine-In', 'Takeaway'],
-    data: [65, 35]
-  },
-  topProducts: [
-    { rank: 1, name: 'Chicken Fried Rice', sales: 145, revenue: 65250 },
-    { rank: 2, name: 'Chicken Kottu', sales: 128, revenue: 51200 },
-    { rank: 3, name: 'Chicken Rice', sales: 112, revenue: 39200 },
-    { rank: 4, name: 'Seafood Fried Rice', sales: 89, revenue: 48950 },
-    { rank: 5, name: 'Cheese Kottu', sales: 76, revenue: 38000 }
-  ],
-  categories: [
-    { name: 'Rice & Curry', items: 234, revenue: 82400, percentage: 28 },
-    { name: 'Fried Rice', items: 312, revenue: 140400, percentage: 38 },
-    { name: 'Kottu', items: 204, revenue: 89200, percentage: 24 },
-    { name: 'Beverages', items: 445, revenue: 66750, percentage: 10 }
-  ],
-  timeSlots: [
-    { period: 'Breakfast (7AM - 11AM)', orders: 45, revenue: 18900, avg: 420 },
-    { period: 'Lunch (11AM - 3PM)', orders: 128, revenue: 76800, avg: 600 },
-    { period: 'Afternoon (3PM - 6PM)', orders: 34, revenue: 17000, avg: 500 },
-    { period: 'Dinner (6PM - 11PM)', orders: 156, revenue: 124800, avg: 800 }
-  ]
-};
+// ── Auth & API helpers (uses your existing api-config.js) ───
+function getToken() {
+  return localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token') || '';
+}
+function authHeaders() {
+  return {
+    'Content-Type':  'application/json',
+    'Accept':        'application/json',
+    'Authorization': `Bearer ${getToken()}`,
+  };
+}
+// Uses window.API_BASE_URL from your api-config.js
+function apiBase() {
+  return (typeof window.API_BASE_URL !== 'undefined') ? window.API_BASE_URL : 'http://localhost:8000/api';
+}
 
-// ========================================
-// INITIALIZATION
-// ========================================
-
-document.addEventListener('DOMContentLoaded', function() {
-  console.log('Reports page loaded!');
-  
-  // Set default dates
+// ── Init ────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
   setDefaultDates();
-  
-  // Setup event listeners
   setupEventListeners();
-  
-  // Load report data
-  loadReportData();
-  
-  // Initialize charts
-  initializeCharts();
+  generateReport();
 });
 
-// ========================================
-// SET DEFAULT DATES
-// ========================================
-
+// ── Date helpers ────────────────────────────────────────────
 function setDefaultDates() {
-  const today = new Date();
+  const today    = new Date();
   const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-  
-  document.getElementById('fromDate').value = firstDay.toISOString().split('T')[0];
-  document.getElementById('toDate').value = today.toISOString().split('T')[0];
+  document.getElementById('fromDate').value = toDateStr(firstDay);
+  document.getElementById('toDate').value   = toDateStr(today);
 }
+function toDateStr(d) { return d.toISOString().split('T')[0]; }
 
-// ========================================
-// LOAD REPORT DATA
-// ========================================
-
-function loadReportData() {
-  // Update summary cards
-  const totalRevenue = reportData.revenue.data.reduce((a, b) => a + b, 0);
-  const totalOrders = reportData.orders.data.reduce((a, b) => a + b, 0);
-  const avgOrder = totalRevenue / totalOrders;
-  const totalItems = reportData.categories.reduce((sum, cat) => sum + cat.items, 0);
-  
-  document.getElementById('totalRevenue').textContent = `Rs. ${totalRevenue.toLocaleString()}`;
-  document.getElementById('totalOrders').textContent = totalOrders;
-  document.getElementById('averageOrder').textContent = `Rs. ${avgOrder.toFixed(2)}`;
-  document.getElementById('totalItems').textContent = totalItems;
-  
-  // Load top products
-  loadTopProducts();
-  
-  // Load category table
-  loadCategoryTable();
-  
-  // Load time slots table
-  loadTimeTable();
-  
-  console.log('Report data loaded');
-}
-
-// ========================================
-// LOAD TOP PRODUCTS
-// ========================================
-
-function loadTopProducts() {
-  const container = document.getElementById('topProductsList');
-  container.innerHTML = '';
-  
-  reportData.topProducts.forEach(product => {
-    const item = document.createElement('div');
-    item.className = 'product-item';
-    item.innerHTML = `
-      <div class="product-rank">#${product.rank}</div>
-      <div class="product-info">
-        <div class="product-name">${product.name}</div>
-        <div class="product-sales">${product.sales} orders</div>
-      </div>
-      <div class="product-revenue">Rs. ${product.revenue.toLocaleString()}</div>
-    `;
-    container.appendChild(item);
-  });
-}
-
-// ========================================
-// LOAD CATEGORY TABLE
-// ========================================
-
-function loadCategoryTable() {
-  const tbody = document.getElementById('categoryTableBody');
-  tbody.innerHTML = '';
-  
-  reportData.categories.forEach(category => {
-    const row = document.createElement('tr');
-    row.innerHTML = `
-      <td><strong>${category.name}</strong></td>
-      <td>${category.items}</td>
-      <td>Rs. ${category.revenue.toLocaleString()}</td>
-      <td>${category.percentage}%</td>
-    `;
-    tbody.appendChild(row);
-  });
-}
-
-// ========================================
-// LOAD TIME TABLE
-// ========================================
-
-function loadTimeTable() {
-  const tbody = document.getElementById('timeTableBody');
-  tbody.innerHTML = '';
-  
-  reportData.timeSlots.forEach(slot => {
-    const row = document.createElement('tr');
-    row.innerHTML = `
-      <td><strong>${slot.period}</strong></td>
-      <td>${slot.orders}</td>
-      <td>Rs. ${slot.revenue.toLocaleString()}</td>
-      <td>Rs. ${slot.avg.toLocaleString()}</td>
-    `;
-    tbody.appendChild(row);
-  });
-}
-
-// ========================================
-// INITIALIZE CHARTS
-// ========================================
-
-function initializeCharts() {
-  createRevenueChart();
-  createOrdersChart();
-  createPaymentChart();
-  createOrderTypeChart();
-  console.log('Charts initialized');
-}
-
-// ========================================
-// REVENUE CHART
-// ========================================
-
-function createRevenueChart() {
-  const ctx = document.getElementById('revenueChart');
-  if (!ctx) return;
-  
-  if (revenueChart) {
-    revenueChart.destroy();
+function resolveDateRange() {
+  const type  = document.getElementById('reportType').value;
+  const today = new Date();
+  switch (type) {
+    case 'today':     return { from: toDateStr(today), to: toDateStr(today) };
+    case 'yesterday': { const y = new Date(today); y.setDate(y.getDate()-1); return { from: toDateStr(y), to: toDateStr(y) }; }
+    case 'week':      { const m = new Date(today); m.setDate(today.getDate()-today.getDay()+1); return { from: toDateStr(m), to: toDateStr(today) }; }
+    case 'month':     { const f = new Date(today.getFullYear(), today.getMonth(), 1); return { from: toDateStr(f), to: toDateStr(today) }; }
+    case 'custom':    return { from: document.getElementById('fromDate').value, to: document.getElementById('toDate').value };
+    default:          return { from: toDateStr(today), to: toDateStr(today) };
   }
-  
+}
+
+// ── Main fetch ───────────────────────────────────────────────
+async function generateReport() {
+  const { from, to } = resolveDateRange();
+  if (!from || !to) { alert('Please select a valid date range.'); return; }
+
+  setLoading(true);
+  try {
+    const res = await fetch(`${apiBase()}/reports/summary?from_date=${from}&to_date=${to}`, { headers: authHeaders() });
+
+    if (res.status === 401) { window.location.href = 'index.html'; return; }
+    if (res.status === 403) throw new Error('Access denied. Admin role required.');
+    if (!res.ok)            throw new Error(`Server error: ${res.status}`);
+
+    const json = await res.json();
+    if (!json.success) throw new Error(json.message || 'API error');
+
+    _lastReportData = json.data;
+    renderAll(json.data);
+
+  } catch (err) {
+    console.error('Report error:', err);
+    alert(`❌ ${err.message}`);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ── Render all ───────────────────────────────────────────────
+function renderAll(data) {
+  renderSummaryCards(data.summary);
+  renderRevenueChart(data.revenue_trend);
+  renderOrdersChart(data.revenue_trend);
+  renderOrderTypeChart(data.order_types);
+  renderTopProducts(data.top_products);
+  renderCategoryTable(data.sales_by_category);
+  renderTimeTable(data.sales_by_time);
+  renderMetrics(data.metrics, data.summary);
+}
+
+// ── Summary cards ────────────────────────────────────────────
+function renderSummaryCards(s) {
+  setText('totalRevenue',  `Rs. ${fmt(s.total_revenue)}`);
+  setText('totalOrders',   s.total_orders);
+  setText('averageOrder',  `Rs. ${fmt(s.avg_order_value)}`);
+  setText('totalItems',    s.total_items_sold);
+  setText('revenueChange', `${s.status_breakdown.completed} completed orders`);
+  setText('ordersChange',  `${s.status_breakdown.cancelled} cancelled`);
+  setText('avgChange',     '--');
+  setText('itemsChange',   `across ${s.status_breakdown.completed} completed orders`);
+}
+
+// ── Revenue chart ────────────────────────────────────────────
+function renderRevenueChart(trend) {
+  const ctx = document.getElementById('revenueChart'); if (!ctx) return;
+  if (revenueChart) revenueChart.destroy();
   revenueChart = new Chart(ctx, {
     type: 'line',
-    data: {
-      labels: reportData.revenue.labels,
-      datasets: [{
-        label: 'Revenue (Rs.)',
-        data: reportData.revenue.data,
-        borderColor: '#667eea',
-        backgroundColor: 'rgba(102, 126, 234, 0.1)',
-        borderWidth: 3,
-        fill: true,
-        tension: 0.4,
-        pointRadius: 5,
-        pointBackgroundColor: '#667eea',
-        pointBorderColor: '#fff',
-        pointBorderWidth: 2,
-        pointHoverRadius: 7
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: true,
-          position: 'top'
-        },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return 'Revenue: Rs. ' + context.parsed.y.toLocaleString();
-            }
-          }
-        }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: {
-            callback: function(value) {
-              return 'Rs. ' + value.toLocaleString();
-            }
-          }
-        }
-      }
-    }
+    data: { labels: trend.labels, datasets: [{ label: 'Revenue (Rs.)', data: trend.data,
+      borderColor:'#667eea', backgroundColor:'rgba(102,126,234,0.1)', borderWidth:3,
+      fill:true, tension:0.4, pointRadius:5, pointBackgroundColor:'#667eea',
+      pointBorderColor:'#fff', pointBorderWidth:2, pointHoverRadius:7 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:true,position:'top'}, tooltip:{callbacks:{label:c=>`Revenue: Rs. ${fmt(c.parsed.y)}`}} },
+      scales: { y:{beginAtZero:true, ticks:{callback:v=>`Rs. ${fmt(v)}`}} } }
   });
 }
 
-// ========================================
-// ORDERS CHART
-// ========================================
-
-function createOrdersChart() {
-  const ctx = document.getElementById('ordersChart');
-  if (!ctx) return;
-  
-  if (ordersChart) {
-    ordersChart.destroy();
-  }
-  
-  ordersChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: reportData.orders.labels,
-      datasets: [{
-        label: 'Orders',
-        data: reportData.orders.data,
-        backgroundColor: [
-          'rgba(102, 126, 234, 0.8)',
-          'rgba(118, 75, 162, 0.8)',
-          'rgba(33, 150, 243, 0.8)',
-          'rgba(76, 175, 80, 0.8)',
-          'rgba(255, 152, 0, 0.8)',
-          'rgba(233, 30, 99, 0.8)',
-          'rgba(156, 39, 176, 0.8)'
-        ],
-        borderColor: [
-          '#667eea',
-          '#764ba2',
-          '#2196f3',
-          '#4caf50',
-          '#ff9800',
-          '#e91e63',
-          '#9c27b0'
-        ],
-        borderWidth: 2,
-        borderRadius: 8
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: false
-        }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: {
-            stepSize: 20
-          }
-        }
-      }
-    }
-  });
-}
-
-// ========================================
-// PAYMENT METHODS CHART
-// ========================================
-
-function createPaymentChart() {
-  const ctx = document.getElementById('paymentChart');
-  if (!ctx) return;
-  
-  if (paymentChart) {
-    paymentChart.destroy();
-  }
-  
-  paymentChart = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: reportData.payments.labels,
-      datasets: [{
-        data: reportData.payments.data,
-        backgroundColor: [
-          'rgba(76, 175, 80, 0.8)',
-          'rgba(33, 150, 243, 0.8)',
-          'rgba(255, 152, 0, 0.8)'
-        ],
-        borderColor: [
-          '#4caf50',
-          '#2196f3',
-          '#ff9800'
-        ],
-        borderWidth: 2
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          position: 'bottom'
-        },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return context.label + ': ' + context.parsed + '%';
-            }
-          }
-        }
-      }
-    }
-  });
-}
-
-// ========================================
-// ORDER TYPES CHART
-// ========================================
-
-function createOrderTypeChart() {
-  const ctx = document.getElementById('orderTypeChart');
-  if (!ctx) return;
-  
-  if (orderTypeChart) {
-    orderTypeChart.destroy();
-  }
-  
-  orderTypeChart = new Chart(ctx, {
-    type: 'pie',
-    data: {
-      labels: reportData.orderTypes.labels,
-      datasets: [{
-        data: reportData.orderTypes.data,
-        backgroundColor: [
-          'rgba(102, 126, 234, 0.8)',
-          'rgba(255, 152, 0, 0.8)'
-        ],
-        borderColor: [
-          '#667eea',
-          '#ff9800'
-        ],
-        borderWidth: 2
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          position: 'bottom'
-        },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return context.label + ': ' + context.parsed + '%';
-            }
-          }
-        }
-      }
-    }
-  });
-}
-
-// ========================================
-// GENERATE REPORT
-// ========================================
-
-function generateReport() {
-  const reportType = document.getElementById('reportType').value;
-  const fromDate = document.getElementById('fromDate').value;
-  const toDate = document.getElementById('toDate').value;
-  
-  console.log('Generating report:', reportType, fromDate, toDate);
-  
-  // In real app, fetch data from API based on dates
-  // For now, just reload existing data
-  loadReportData();
-  
-  // Update charts with animation
-  if (revenueChart) revenueChart.update('active');
-  if (ordersChart) ordersChart.update('active');
-  if (paymentChart) paymentChart.update('active');
-  if (orderTypeChart) orderTypeChart.update('active');
-  
-  alert('Report generated successfully! 📊');
-}
-
-// ========================================
-// EXPORT FUNCTIONS
-// ========================================
-
-function exportToPDF() {
-  alert('Exporting to PDF... 📄\n\nThis feature will generate a PDF report with all charts and tables.\n\nImplementation: Use jsPDF library in production.');
-  console.log('Export to PDF clicked');
-}
-
-function exportToExcel() {
-  alert('Exporting to Excel... 📊\n\nThis feature will generate an Excel file with all report data.\n\nImplementation: Use SheetJS library in production.');
-  console.log('Export to Excel clicked');
-}
-
-function printReport() {
-  window.print();
-  console.log('Print report clicked');
-}
-
-// ========================================
-// UPDATE CHART TYPE
-// ========================================
-
-function updateRevenueChartPeriod() {
-  const period = document.getElementById('revenueChartPeriod').value;
-  console.log('Revenue chart period changed to:', period);
-  
-  // In real app, fetch different data based on period
-  // For demo, just update with animation
-  if (revenueChart) {
-    revenueChart.update('active');
-  }
-}
-
-function updateOrdersChartType() {
-  const chartType = document.getElementById('ordersChartType').value;
-  console.log('Orders chart type changed to:', chartType);
-  
-  if (ordersChart) {
-    ordersChart.destroy();
-  }
-  
-  const ctx = document.getElementById('ordersChart');
+// ── Orders chart ─────────────────────────────────────────────
+function renderOrdersChart(trend) {
+  const ctx = document.getElementById('ordersChart'); if (!ctx) return;
+  if (ordersChart) ordersChart.destroy();
+  const chartType = document.getElementById('ordersChartType')?.value || 'bar';
+  const colors = (trend.labels||[]).map((_,i) => PALETTE[i%PALETTE.length]);
   ordersChart = new Chart(ctx, {
     type: chartType,
-    data: {
-      labels: reportData.orders.labels,
-      datasets: [{
-        label: 'Orders',
-        data: reportData.orders.data,
-        backgroundColor: chartType === 'line' 
-          ? 'rgba(102, 126, 234, 0.1)'
-          : [
-              'rgba(102, 126, 234, 0.8)',
-              'rgba(118, 75, 162, 0.8)',
-              'rgba(33, 150, 243, 0.8)',
-              'rgba(76, 175, 80, 0.8)',
-              'rgba(255, 152, 0, 0.8)',
-              'rgba(233, 30, 99, 0.8)',
-              'rgba(156, 39, 176, 0.8)'
-            ],
-        borderColor: chartType === 'line' ? '#667eea' : [
-          '#667eea',
-          '#764ba2',
-          '#2196f3',
-          '#4caf50',
-          '#ff9800',
-          '#e91e63',
-          '#9c27b0'
-        ],
-        borderWidth: chartType === 'line' ? 3 : 2,
-        fill: chartType === 'line',
-        tension: chartType === 'line' ? 0.4 : 0,
-        pointRadius: chartType === 'line' ? 5 : 0,
-        borderRadius: chartType === 'bar' ? 8 : 0
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: false
-        }
-      },
-      scales: {
-        y: {
-          beginAtZero: true
-        }
-      }
-    }
+    data: { labels: trend.labels, datasets: [{ label:'Orders', data: trend.orders,
+      backgroundColor: chartType==='line' ? 'rgba(102,126,234,0.1)' : colors.map(c=>c+'cc'),
+      borderColor:     chartType==='line' ? '#667eea' : colors,
+      borderWidth: chartType==='line'?3:2, fill:chartType==='line',
+      tension:chartType==='line'?0.4:0, pointRadius:chartType==='line'?5:0,
+      borderRadius:chartType==='bar'?8:0 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
   });
 }
 
-// ========================================
-// SETUP EVENT LISTENERS
-// ========================================
-
-function setupEventListeners() {
-  console.log('Setting up event listeners...');
-  
-  // Report type change
-  const reportType = document.getElementById('reportType');
-  if (reportType) {
-    reportType.addEventListener('change', function() {
-      // Show/hide custom date inputs
-      const customDates = this.value === 'custom';
-      document.getElementById('fromDate').disabled = !customDates;
-      document.getElementById('toDate').disabled = !customDates;
-    });
-  }
-  
-  // Generate report button
-  const generateBtn = document.getElementById('generateReportBtn');
-  if (generateBtn) {
-    generateBtn.addEventListener('click', generateReport);
-  }
-  
-  // Export buttons
-  document.getElementById('printReportBtn').addEventListener('click', printReport);
-  document.getElementById('exportPdfBtn').addEventListener('click', exportToPDF);
-  document.getElementById('exportExcelBtn').addEventListener('click', exportToExcel);
-  
-  // Chart filters
-  document.getElementById('revenueChartPeriod').addEventListener('change', updateRevenueChartPeriod);
-  document.getElementById('ordersChartType').addEventListener('change', updateOrdersChartType);
-  
-  console.log('Event listeners setup complete');
+// ── Order type chart ─────────────────────────────────────────
+function renderOrderTypeChart(types) {
+  const ctx = document.getElementById('orderTypeChart'); if (!ctx) return;
+  if (orderTypeChart) orderTypeChart.destroy();
+  orderTypeChart = new Chart(ctx, {
+    type: 'pie',
+    data: { labels: types.labels, datasets: [{ data: types.data,
+      backgroundColor:['rgba(102,126,234,0.8)','rgba(255,152,0,0.8)'],
+      borderColor:['#667eea','#ff9800'], borderWidth:2 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>{
+        const total=c.dataset.data.reduce((a,b)=>a+b,0);
+        return `${c.label}: ${c.parsed} (${total>0?((c.parsed/total)*100).toFixed(1):0}%)`;
+      }}}} }
+  });
 }
 
-// ========================================
-// DEBUG
-// ========================================
-console.log('reports.js loaded successfully');
+// ── Top products ─────────────────────────────────────────────
+function renderTopProducts(products) {
+  const el = document.getElementById('topProductsList'); if (!el) return;
+  if (!products?.length) { el.innerHTML='<p style="text-align:center;color:#888;padding:20px">No data</p>'; return; }
+  el.innerHTML = products.map(p=>`
+    <div class="product-item">
+      <div class="product-rank">#${p.rank}</div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-sales">${p.sales} orders</div>
+      </div>
+      <div class="product-revenue">Rs. ${fmt(p.revenue)}</div>
+    </div>`).join('');
+}
+
+// ── Category table ────────────────────────────────────────────
+function renderCategoryTable(cats) {
+  const tbody = document.getElementById('categoryTableBody'); if (!tbody) return;
+  if (!cats?.length) { tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:#888">No data</td></tr>'; return; }
+  tbody.innerHTML = cats.map(c=>`<tr>
+    <td><strong>${c.name}</strong></td>
+    <td>${c.items}</td>
+    <td>Rs. ${fmt(c.revenue)}</td>
+    <td>${c.percentage}%</td></tr>`).join('');
+}
+
+// ── Time table ────────────────────────────────────────────────
+function renderTimeTable(slots) {
+  const tbody = document.getElementById('timeTableBody'); if (!tbody) return;
+  if (!slots?.length) { tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:#888">No data</td></tr>'; return; }
+  tbody.innerHTML = slots.map(s=>`<tr>
+    <td><strong>${s.period}</strong></td>
+    <td>${s.orders}</td>
+    <td>Rs. ${fmt(s.revenue)}</td>
+    <td>Rs. ${fmt(s.avg)}</td></tr>`).join('');
+}
+
+// ── Metrics ───────────────────────────────────────────────────
+function renderMetrics(metrics, summary) {
+  setText('peakHour',   metrics.peak_hour   || 'N/A');
+  setText('popularDay', metrics.popular_day || 'N/A');
+  setText('avgItems',   metrics.avg_items ? `${metrics.avg_items} items` : 'N/A');
+  setText('satisfaction', '— (not tracked)');
+  setText('repeatRate',   '— (not tracked)');
+  setText('serviceTime',  '— (not tracked)');
+}
+
+// ── Export Excel (SheetJS) ────────────────────────────────────
+async function exportToExcel() {
+  if (!_lastReportData) { alert('Please generate a report first.'); return; }
+  if (typeof XLSX === 'undefined') { alert('SheetJS not loaded.'); return; }
+
+  const { from, to } = resolveDateRange();
+
+  // Fetch all orders for second sheet
+  let allOrders = [];
+  try {
+    const res  = await fetch(`${apiBase()}/reports/all-orders?from_date=${from}&to_date=${to}`, { headers: authHeaders() });
+    const json = await res.json();
+    if (json.success) allOrders = json.data;
+  } catch(e) { console.warn('Could not fetch all orders:', e); }
+
+  const d = _lastReportData, s = d.summary;
+  const WB = XLSX.utils.book_new();
+
+  // ── Sheet 1: Sales Summary ────────────────────────────────
+  const rows = [];
+  rows.push(["CHEFMATE – Sales Summary Report"]);
+  rows.push([`Period: ${from}  to  ${to}`]);
+  rows.push([]);
+  rows.push(["ORDER SUMMARY"]);
+  rows.push(["#", "Description", "Value"]);
+
+  const dineIn    = d.order_types?.data?.[0] ?? s.dine_in_orders  ?? 0;
+  const takeaway  = d.order_types?.data?.[1] ?? s.takeaway_orders ?? 0;
+  const svcCharge = s.total_service_charges ?? 0;
+  const subtotal  = s.subtotal_sum ?? (s.total_revenue - svcCharge);
+
+  [
+    ["Total Orders",                  s.total_orders],
+    ["Dine-In Orders",                dineIn],
+    ["Takeaway Orders",               takeaway],
+    ["Total Amount (incl. service)",  s.total_revenue],
+    ["Total Amount (excl. service)",  subtotal],
+    ["Total Service Charges",         svcCharge],
+  ].forEach(([label, val], i) => rows.push([i+1, label, val]));
+
+  rows.push([]);
+  rows.push([]);
+  rows.push(["ITEM SALES DETAIL"]);
+  rows.push(["#", "Item Name", "Sale Quantity", "Unit Price (Rs.)", "Amount (Rs.)"]);
+
+  const items = d.top_products ?? [];
+  items.forEach((item, i) => {
+    const unitPrice = item.sales > 0 ? item.revenue / item.sales : 0;
+    rows.push([i+1, item.name, item.sales, parseFloat(unitPrice.toFixed(2)), parseFloat(item.revenue.toFixed(2))]);
+  });
+
+  const totalQty = items.reduce((a,b)=>a+b.sales, 0);
+  const totalAmt = items.reduce((a,b)=>a+b.revenue, 0);
+  rows.push(["", "TOTAL", totalQty, "", parseFloat(totalAmt.toFixed(2))]);
+  rows.push([]);
+  rows.push(["CHEFMATE POS System  |  Report auto-generated"]);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"]   = [{wch:5},{wch:36},{wch:18},{wch:18},{wch:20}];
+  ws["!merges"] = [
+    {s:{r:0,c:0},e:{r:0,c:4}},
+    {s:{r:1,c:0},e:{r:1,c:4}},
+  ];
+  XLSX.utils.book_append_sheet(WB, ws, "Sales Summary");
+
+  // ── Sheet 2: All Orders ───────────────────────────────────
+  const orderRows = [];
+  orderRows.push(["CHEFMATE – All Orders"]);
+  orderRows.push([`Period: ${from}  to  ${to}`]);
+  orderRows.push([]);
+  orderRows.push([
+    "Order ID", "Date & Time", "Type", "Status",
+    "Items (Name x Qty)", "Subtotal (Rs.)", "Service Charge (Rs.)", "Total (Rs.)"
+  ]);
+
+  allOrders.forEach(order => {
+    const itemsStr = (order.items || [])
+      .map(it => `${it.name} x${it.quantity}`)
+      .join(', ');
+    orderRows.push([
+      order.order_id,
+      order.order_date,
+      order.order_type,
+      order.status,
+      itemsStr,
+      parseFloat((order.subtotal   || 0).toFixed(2)),
+      parseFloat((order.service_charge || 0).toFixed(2)),
+      parseFloat((order.total      || 0).toFixed(2)),
+    ]);
+  });
+
+  orderRows.push([]);
+  const grandTotal = allOrders.reduce((a,b) => a + (b.total || 0), 0);
+  const grandSvc   = allOrders.reduce((a,b) => a + (b.service_charge || 0), 0);
+  orderRows.push(["", "", "", "TOTAL", "", "", parseFloat(grandSvc.toFixed(2)), parseFloat(grandTotal.toFixed(2))]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(orderRows);
+  ws2["!cols"] = [{wch:10},{wch:20},{wch:10},{wch:12},{wch:50},{wch:16},{wch:20},{wch:14}];
+  ws2["!merges"] = [
+    {s:{r:0,c:0},e:{r:0,c:7}},
+    {s:{r:1,c:0},e:{r:1,c:7}},
+  ];
+  XLSX.utils.book_append_sheet(WB, ws2, "All Orders");
+
+  const filename = `chefmate-sales-summary-${from}-to-${to}.xlsx`;
+  const wbout   = XLSX.write(WB, { bookType: 'xlsx', type: 'array' });
+
+  // ── Electron: use ipcRenderer → main process file-save dialog ──
+  const isElectron = typeof window !== 'undefined' &&
+                     typeof window.require === 'function' &&
+                     (() => { try { window.require('electron'); return true; } catch(e) { return false; } })();
+
+  if (isElectron) {
+    try {
+      const { ipcRenderer } = window.require('electron');
+      const result = await ipcRenderer.invoke('save-excel', {
+        buffer:   Array.from(new Uint8Array(wbout)),
+        filename: filename,
+      });
+      if (result.success) {
+        alert(`✅ Excel file saved:\n${result.filePath}`);
+      } else if (result.error) {
+        alert(`❌ Save failed: ${result.error}`);
+      }
+      // result.success === false && !result.error means user cancelled — do nothing
+    } catch (err) {
+      alert(`❌ IPC error: ${err.message}`);
+    }
+    return;
+  }
+
+  // ── Browser fallback (Edge, Chrome, etc.) ──────────────────
+  const blob = new Blob([wbout], { type: 'application/octet-stream' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+
+function exportToPDF() { alert('PDF export: Install barryvdh/laravel-dompdf in Laravel backend.'); }
+function printReport()  { window.print(); }
+
+// ── Event Listeners ───────────────────────────────────────────
+function setupEventListeners() {
+  document.getElementById('reportType')?.addEventListener('change', function() {
+    const custom = this.value==='custom';
+    document.getElementById('fromDate').disabled = !custom;
+    document.getElementById('toDate').disabled   = !custom;
+  });
+  document.getElementById('generateReportBtn')?.addEventListener('click', generateReport);
+  document.getElementById('printReportBtn')?.addEventListener('click', printReport);
+  document.getElementById('exportPdfBtn')?.addEventListener('click', exportToPDF);
+  document.getElementById('exportExcelBtn')?.addEventListener('click', exportToExcel);
+  document.getElementById('revenueChartPeriod')?.addEventListener('change', generateReport);
+  document.getElementById('ordersChartType')?.addEventListener('change', () => { if(_lastReportData) renderOrdersChart(_lastReportData.revenue_trend); });
+}
+
+// ── Utilities ─────────────────────────────────────────────────
+const PALETTE = ['#667eea','#764ba2','#2196f3','#4caf50','#ff9800','#e91e63','#9c27b0'];
+function fmt(n)       { return Number(n||0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function setText(id,v) { const el=document.getElementById(id); if(el) el.textContent=v; }
+function setLoading(on) {
+  const btn=document.getElementById('generateReportBtn');
+  if(btn){ btn.disabled=on; btn.textContent=on?'⏳ Loading…':'Generate Report'; }
+}
+
+console.log('reports.js (FINAL) loaded ✓');

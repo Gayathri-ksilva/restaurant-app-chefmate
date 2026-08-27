@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
   <link rel="stylesheet" href="styles/dashboard.css">
   <script src="scripts/api-config.js"></script>
+  <script src="scripts/auth.js"></script> 
   <style>
     .filters-bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:white;padding:16px 20px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
     .filters-bar input,.filters-bar select{padding:9px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:14px;outline:none;transition:border .2s}
@@ -103,25 +104,81 @@
 </head>
 <body>
 <div class="container">
-  <div class="sidebar">
-    <div class="logo"><h2>CHEFMATE</h2></div>
-    <nav class="nav-menu">
-      <a href="dashboard.html" class="nav-item"><i class="fa fa-chart-line"></i><span>Dashboard</span></a>
-      <a href="settings.html" class="nav-item"><i class="fa fa-user"></i><span>User Management</span></a>
-      <a href="tables.html"   class="nav-item"><i class="fa fa-chair"></i><span>Table Management</span></a>
-      <a href="menu.html"     class="nav-item"><i class="fa fa-layer-group"></i><span>Menu Management</span></a>
-      <div class="nav-item has-submenu">
-        <div class="nav-left"><i class="fa fa-cart-shopping"></i><span>Order Management</span></div>
-        <i class="fa fa-chevron-right arrow"></i>
+ <div class="sidebar">
+      <div class="logo">
+        <h2>CHEFMATE</h2>
       </div>
-      <div class="submenu open">
-        <a href="orders.html"       class="sub-item"><i class="fa fa-plus-circle"></i> Add Order</a>
-        <a href="manage-order.html" class="sub-item active"><i class="fa fa-clipboard-list"></i> Manage Order</a>
+       
+      <nav class="nav-menu">
+
+        <!-- සියලු roles -->
+        <a href="dashboard.html" class="nav-item active" data-nav="nav-dashboard">
+          <i class="fa fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+
+        <!-- Admin only -->
+        <a href="settings.html" class="nav-item" data-nav="nav-users">
+          <i class="fa fa-user"></i>
+          <span>User Management</span>
+        </a>
+
+        <!-- Admin, Cashier, Waiter -->
+        <a href="tables.html" class="nav-item" data-nav="nav-tables">
+          <i class="fa fa-chair"></i>
+          <span>Table Management</span>
+        </a>
+
+        <!-- Admin only -->
+        <a href="menu.html" class="nav-item" data-nav="nav-menu">
+          <i class="fa fa-layer-group"></i>
+          <span>Menu Management</span>
+        </a>
+
+        <!-- Admin, Cashier -->
+        <div class="nav-item has-submenu" data-nav="nav-orders">
+          <div class="nav-left">
+            <i class="fa fa-cart-shopping"></i>
+            <span>Order Management</span>
+          </div>
+          <i class="fa fa-chevron-right arrow"></i>
+        </div>
+        <div class="submenu" data-nav="nav-orders">
+          <a href="orders.html" class="sub-item">
+            <i class="fa fa-plus-circle"></i> Add Order
+          </a>
+          <a href="manage-order.html" class="sub-item">
+            <i class="fa fa-clipboard-list"></i> Manage Order
+          </a>
+        </div>
+
+        <!-- Kitchen Staff, Admin -->
+        <a href="kitchen.html" class="nav-item" data-nav="nav-kitchen">
+          <i class="fa fa-fire-burner"></i>
+          <span>Kitchen Display</span>
+        </a>
+
+        <!-- Waiter, Admin -->
+        <a href="waiter.html" class="nav-item" data-nav="nav-waiter">
+          <i class="fa fa-bell-concierge"></i>
+          <span>Waiter Display</span>
+        </a>
+
+        <!-- Admin only -->
+        <a href="reports.html" class="nav-item" data-nav="nav-reports">
+          <i class="fa fa-chart-pie"></i>
+          <span>Report</span>
+        </a>
+
+      </nav>
+
+      <div class="logout">
+        <a href="#" class="nav-item" id="logout-btn">
+          <i class="fa fa-right-from-bracket"></i>
+          Logout
+        </a>
       </div>
-      <a href="reports.html" class="nav-item"><i class="fa fa-chart-pie"></i><span>Report</span></a>
-    </nav>
-    <div class="logout"><a href="index.html" class="nav-item">Logout</a></div>
-  </div>
+    </div>
 
   <div class="main-content">
     <div class="header">

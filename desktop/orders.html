@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles/dashboard.css">
   <link rel="stylesheet" href="styles/orders.css">
   <script src="scripts/api-config.js"></script>
+  <script src="scripts/auth.js"></script>
 </head>
 <body>
   <div class="container">
@@ -19,58 +20,70 @@
        
       <nav class="nav-menu">
 
-  <!-- Dashboard -->
-  <a href="dashboard.html" class="nav-item active">
-    <i class="fa fa-chart-line"></i>
-    <span>Dashboard</span>
-  </a>
+        <!-- සියලු roles -->
+        <a href="dashboard.html" class="nav-item active" data-nav="nav-dashboard">
+          <i class="fa fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
 
-  <!-- Users -->
-  <a href="settings.html" class="nav-item">
-    <i class="fa fa-user"></i>
-    <span>User Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="settings.html" class="nav-item" data-nav="nav-users">
+          <i class="fa fa-user"></i>
+          <span>User Management</span>
+        </a>
 
-  <!-- Table -->
-  <a href="tables.html" class="nav-item">
-    <i class="fa fa-chair"></i>
-    <span>Table Management</span>
-  </a>
+        <!-- Admin, Cashier, Waiter -->
+        <a href="tables.html" class="nav-item" data-nav="nav-tables">
+          <i class="fa fa-chair"></i>
+          <span>Table Management</span>
+        </a>
 
-  <!-- Category -->
-  <a href="menu.html" class="nav-item">
-    <i class="fa fa-layer-group"></i>
-    <span>Menu Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="menu.html" class="nav-item" data-nav="nav-menu">
+          <i class="fa fa-layer-group"></i>
+          <span>Menu Management</span>
+        </a>
 
-  <!-- Order -->
-  <div class="nav-item has-submenu">
-    <div class="nav-left">
-      <i class="fa fa-cart-shopping"></i>
-      <span>Order Management</span>
-    </div>
-    <i class="fa fa-chevron-right arrow"></i>
-  </div>
-  <div class="submenu">
-    <a href="orders.html" class="sub-item">
-      <i class="fa fa-plus-circle"></i> Add Order
-    </a>
-    <a href="manage-order.html" class="sub-item">
-      <i class="fa fa-clipboard-list"></i> Manage Order
-    </a>
-  </div>
+        <!-- Admin, Cashier -->
+        <div class="nav-item has-submenu" data-nav="nav-orders">
+          <div class="nav-left">
+            <i class="fa fa-cart-shopping"></i>
+            <span>Order Management</span>
+          </div>
+          <i class="fa fa-chevron-right arrow"></i>
+        </div>
+        <div class="submenu" data-nav="nav-orders">
+          <a href="orders.html" class="sub-item">
+            <i class="fa fa-plus-circle"></i> Add Order
+          </a>
+          <a href="manage-order.html" class="sub-item">
+            <i class="fa fa-clipboard-list"></i> Manage Order
+          </a>
+        </div>
 
-  <!-- Report -->
-  <a href="reports.html" class="nav-item">
-    <i class="fa fa-chart-pie"></i>
-    <span>Report</span>
-  </a>
+        <!-- Kitchen Staff, Admin -->
+        <a href="kitchen.html" class="nav-item" data-nav="nav-kitchen">
+          <i class="fa fa-fire-burner"></i>
+          <span>Kitchen Display</span>
+        </a>
 
-</nav>
+        <!-- Waiter, Admin -->
+        <a href="waiter.html" class="nav-item" data-nav="nav-waiter">
+          <i class="fa fa-bell-concierge"></i>
+          <span>Waiter Display</span>
+        </a>
 
+        <!-- Admin only -->
+        <a href="reports.html" class="nav-item" data-nav="nav-reports">
+          <i class="fa fa-chart-pie"></i>
+          <span>Report</span>
+        </a>
+
+      </nav>
 
       <div class="logout">
-        <a href="index.html" class="nav-item">
+        <a href="#" class="nav-item" id="logout-btn">
+          <i class="fa fa-right-from-bracket"></i>
           Logout
         </a>
       </div>

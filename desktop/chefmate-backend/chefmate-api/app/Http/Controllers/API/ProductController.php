@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -34,7 +35,12 @@ class ProductController extends Controller
             });
         }
 
-        $products = $query->get();
+        $products = $query->get()->map(function ($product) {
+            $product->image_url = $product->image_path
+                ? asset('storage/' . $product->image_path)
+                : null;
+            return $product;
+        });
 
         return response()->json([
             'success' => true,
@@ -49,20 +55,33 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
-            'name' => 'required|string|max:255',
-            'icon' => 'nullable|string|max:10',
-            'price' => 'required|numeric|min:0',
+            'name'        => 'required|string|max:255',
+            'icon'        => 'nullable|string|max:10',
+            'image'       => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'price'       => 'required|numeric|min:0',
             'description' => 'nullable|string',
-            'available' => 'boolean'
+            'available'   => 'boolean',
         ]);
+
+        // Handle image upload
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('products', 'public');
+            $validated['image_path'] = $path;
+        }
+        unset($validated['image']);
 
         $product = Product::create($validated);
         $product->load('category');
 
+        // Append full image URL
+        $product->image_url = $product->image_path
+            ? asset('storage/' . $product->image_path)
+            : null;
+
         return response()->json([
             'success' => true,
             'message' => 'Product created successfully',
-            'data' => $product
+            'data'    => $product,
         ], 201);
     }
 
@@ -86,20 +105,35 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
-            'name' => 'required|string|max:255',
-            'icon' => 'nullable|string|max:10',
-            'price' => 'required|numeric|min:0',
+            'name'        => 'required|string|max:255',
+            'icon'        => 'nullable|string|max:10',
+            'image'       => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'price'       => 'required|numeric|min:0',
             'description' => 'nullable|string',
-            'available' => 'boolean'
+            'available'   => 'boolean',
         ]);
+
+        // Handle image upload — delete old image first
+        if ($request->hasFile('image')) {
+            if ($product->image_path) {
+                Storage::disk('public')->delete($product->image_path);
+            }
+            $path = $request->file('image')->store('products', 'public');
+            $validated['image_path'] = $path;
+        }
+        unset($validated['image']);
 
         $product->update($validated);
         $product->load('category');
 
+        $product->image_url = $product->image_path
+            ? asset('storage/' . $product->image_path)
+            : null;
+
         return response()->json([
             'success' => true,
             'message' => 'Product updated successfully',
-            'data' => $product
+            'data'    => $product,
         ]);
     }
 

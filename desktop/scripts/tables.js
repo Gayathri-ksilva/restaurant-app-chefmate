@@ -95,7 +95,7 @@ function renderTablesGrid() {
     grid.innerHTML = `
       <div style="text-align:center;padding:40px;color:#888;width:100%;">
         <div style="font-size:48px;">🪑</div>
-        <p>Tables නැහැ. Add Table කරන්න!</p>
+        <p>No Table!</p>
       </div>`;
     return;
   }
@@ -180,10 +180,10 @@ function closeTableModal() {
 async function quickStatusUpdate(tableId, status) {
   try {
     await API.updateTableStatus(tableId, status);
-    showToast(`Table ${status} කරලා update වුණා!`, 'success');
+    showToast(`Table ${status} updated!`, 'success');
     await loadTables();
   } catch (error) {
-    showToast('Status update කරන්න බැරි වුණා', 'error');
+    showToast('could not update', 'error');
   }
 }
 
@@ -242,7 +242,7 @@ async function saveTable() {
     closeEditModal();
     await loadTables();
   } catch (error) {
-    showToast('Save කරන්න බැරි වුණා', 'error');
+    showToast('could not save', 'error');
   } finally {
     saveBtn.disabled    = false;
     saveBtn.textContent = 'Save Table';
@@ -250,13 +250,13 @@ async function saveTable() {
 }
 
 async function deleteTable(id) {
-  if (!confirm('මේ table delete කරන්නද?')) return;
+  if (!confirm('Do you want to delete table?')) return;
   try {
     await API.deleteTable(id);
     showToast('Table deleted!', 'success');
     await loadTables();
   } catch (error) {
-    showToast('Delete කරන්න බැරි වුණා', 'error');
+    showToast('Could not delete', 'error');
   }
 }
 

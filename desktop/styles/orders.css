@@ -6,9 +6,9 @@
 
 .order-type-btn {
   padding: 10px 20px;
-  border: 2px solid #667eea;
+  border: 2px solid #f4d430;
   background: white;
-  color: #667eea;
+  color: #f4d430;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
@@ -16,7 +16,7 @@
 }
 
 .order-type-btn.active {
-  background: #667eea;
+  background: #f4d430;
   color: white;
 }
 
@@ -54,13 +54,13 @@
 }
 
 .category-btn.active {
-  background: #667eea;
+  background: #f4d430;
   color: white;
-  border-color: #667eea;
+  border-color: #f4d430;
 }
 
 .category-btn:hover {
-  border-color: #667eea;
+  border-color: #f4d430;
 }
 
 /* Products Grid */
@@ -81,7 +81,7 @@
 }
 
 .product-card:hover {
-  border-color: #667eea;
+  border-color: #f4d430;
   transform: translateY(-5px);
   box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
 }
@@ -104,7 +104,7 @@
 }
 
 .product-price {
-  color: #667eea;
+  color: #000000;
   font-weight: bold;
   font-size: 16px;
 }
@@ -150,7 +150,7 @@
 .table-selection select:focus,
 .customer-name-input input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: #f4d430;
 }
 
 .cart-header {
@@ -242,7 +242,7 @@
   width: 28px;
   height: 28px;
   border: none;
-  background: #667eea;
+  background: #f4d430;
   color: white;
   border-radius: 6px;
   cursor: pointer;
@@ -264,7 +264,7 @@
 
 .cart-item-total {
   font-weight: bold;
-  color: #667eea;
+  color: #f4d430;
   min-width: 80px;
   text-align: right;
 }
@@ -335,7 +335,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f4d430 0%, #9c861a 100%);
   color: white;
 }
 

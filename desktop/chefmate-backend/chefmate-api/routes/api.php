@@ -8,36 +8,44 @@ use App\Http\Controllers\API\ProductController;
 use App\Http\Controllers\API\TableController;
 use App\Http\Controllers\API\OrderController;
 use App\Http\Controllers\API\UserController;
+use App\Http\Controllers\API\ReportController;
+use App\Http\Controllers\API\SettingController;
 
-// Public routes
+// Public
 Route::post('/login', [AuthController::class, 'login']);
 
-// Protected routes
+// Protected
 Route::middleware('auth:sanctum')->group(function () {
-    // Auth
+
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', [AuthController::class, 'user']);
-    
-    // Categories
+    Route::get('/user',    [AuthController::class, 'user']);
+
     Route::apiResource('categories', CategoryController::class);
-    
-    // Products
-    Route::apiResource('products', ProductController::class);
-    
-    // Tables
-    Route::apiResource('tables', TableController::class);
+    Route::apiResource('products',   ProductController::class);
+    Route::apiResource('tables',     TableController::class);
     Route::put('tables/{table}/status', [TableController::class, 'updateStatus']);
-    
-    // Orders
     Route::apiResource('orders', OrderController::class);
     Route::get('orders/{order}/items', [OrderController::class, 'items']);
-    
+
+    // ── Reports (Admin only) ───────────────────────────────
+    Route::middleware('admin')->prefix('reports')->group(function () {
+        Route::get('summary',    [ReportController::class, 'summary']);
+        Route::get('daily',      [ReportController::class, 'daily']);
+        Route::get('monthly',    [ReportController::class, 'monthly']);
+        Route::get('all-orders', [ReportController::class, 'allOrders']);
+    });
+
     // Users (Admin only)
     Route::middleware('admin')->group(function () {
         Route::apiResource('users', UserController::class);
     });
-    
-    // Reports
-    Route::get('reports/daily', [OrderController::class, 'dailyReport']);
-    Route::get('reports/monthly', [OrderController::class, 'monthlyReport']);
+
+    // System Settings — GET eka ohomම logged-in user kenekuta (cashier
+    // wagē kenekuwath receipt print karanakota settings load karanna one),
+    // PUT eka witharak Admin ta.
+    Route::get('settings', [SettingController::class, 'index']);
+
+    Route::middleware('admin')->group(function () {
+        Route::put('settings', [SettingController::class, 'update']);
+    });
 });

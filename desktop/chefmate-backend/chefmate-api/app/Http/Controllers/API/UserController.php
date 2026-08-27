@@ -31,13 +31,12 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'role' => 'required|in:admin,cashier',
+            'role' => 'required|in:admin,cashier,kitchen_staff,waiter',
             'status' => 'in:active,inactive',
             'phone' => 'nullable|string|max:20'
         ]);
 
-        $validated['password'] = $request->password;
-
+        // ✅ Model mutator (setPasswordAttribute) automatically handles hashing
         $user = User::create($validated);
 
         return response()->json([
@@ -63,17 +62,37 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        // ✅ "sometimes" — meke wenne field eka request eke thiyenawanam witharak
+        // validate karanawa. Password witharak send karana requests walata
+        // (self service change-password wagē) name/email/role force karanne na,
+        // ehema nathnam existing role eka enum eken pitin thiyennama (kitchen_staff/waiter)
+        // whole update eka fail wela thibba.
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => 'required|in:admin,cashier',
-            'status' => 'in:active,inactive',
-            'phone' => 'nullable|string|max:20'
+            'name'   => 'sometimes|required|string|max:255',
+            'email'  => 'sometimes|required|email|unique:users,email,' . $user->id,
+            'role'   => 'sometimes|required|in:admin,cashier,kitchen_staff,waiter',
+            'status' => 'sometimes|in:active,inactive',
+            'phone'  => 'nullable|string|max:20'
         ]);
 
         // If password is provided
         if ($request->filled('password')) {
-            $validated['password'] = Hash::make($request->password);
+
+            // ✅ User tama own password eka change karanakota, current_password eka
+            // correct da kiyala backend eken verify karanawa (frontend eken witharak
+            // check kalath, eka bypass karanna puluwan nisa).
+            if ($request->user()->id === $user->id) {
+                if (!$request->filled('current_password') ||
+                    !Hash::check($request->current_password, $user->password)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Current password is incorrect',
+                        'errors'  => ['current_password' => ['Current password is incorrect']]
+                    ], 422);
+                }
+            }
+
+            $validated['password'] = $request->password;
         }
 
         $user->update($validated);

@@ -53,7 +53,7 @@ async function apiRequest(endpoint, options = {}) {
   } catch (error) {
     // Network error (Laravel off, no connection)
     if (!error.status) {
-      const netErr    = new Error('Server එකට connect වෙන්න බැරි වුණා');
+      const netErr    = new Error('Could not connect servers');
       netErr.status   = 0;
       netErr.errors   = {};
       throw netErr;
@@ -91,6 +91,33 @@ const API = {
   updateProduct: (id, data) => apiRequest(`/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteProduct: (id)       => apiRequest(`/products/${id}`, { method: 'DELETE' }),
 
+  // Products — FormData (image upload)
+  createProductForm: (formData) => {
+    const token = localStorage.getItem('auth_token');
+    return fetch(`${API_CONFIG.BASE_URL}/products`, {
+      method : 'POST',
+      headers: {
+        'Accept'       : 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        // ⚠️ Content-Type set කරන්න එපා — browser multipart/form-data automatically set කරනවා
+      },
+      body: formData,
+    }).then(res => res.json());
+  },
+
+  updateProductForm: (id, formData) => {
+    const token = localStorage.getItem('auth_token');
+    // formData එකේ _method=PUT append කරලා තියෙනවා (menu.js ඇතුළේ)
+    return fetch(`${API_CONFIG.BASE_URL}/products/${id}`, {
+      method : 'POST',
+      headers: {
+        'Accept'       : 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+      },
+      body: formData,
+    }).then(res => res.json());
+  },
+
   // Tables
   getTables: ()                  => apiRequest('/tables'),
   createTable: (data)            => apiRequest('/tables', { method: 'POST', body: JSON.stringify(data) }),
@@ -122,6 +149,10 @@ const API = {
     const endpoint = month ? `/reports/monthly?month=${month}` : '/reports/monthly';
     return apiRequest(endpoint);
   },
+
+  // System Settings
+  getSettings: ()          => apiRequest('/settings'),
+  updateSettings: (data)   => apiRequest('/settings', { method: 'PUT', body: JSON.stringify(data) }),
 };
 
 window.API = API;

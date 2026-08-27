@@ -13,6 +13,7 @@ class Product extends Model
         'category_id',
         'name',
         'icon',
+        'image_path',
         'price',
         'description',
         'available'

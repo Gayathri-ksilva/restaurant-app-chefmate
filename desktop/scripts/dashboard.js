@@ -1,36 +1,13 @@
-// ============================================================
-//  dashboard.js  —  CHEFMATE POS | Dashboard Script
-//  Location: scripts/dashboard.js
-// ============================================================
+
 
 document.addEventListener('DOMContentLoaded', async () => {
 
-  // ─── Auth Check ─────────────────────────────────────────
-  const token = localStorage.getItem('auth_token');
-  if (!token) {
-    window.location.href = 'index.html';
-    return;
-  }
-
-  // ─── User Info Load ──────────────────────────────────────
-  const userStr = localStorage.getItem('user');
-  if (userStr) {
-    const user = JSON.parse(userStr);
-    const nameEl  = document.querySelector('.user-info span:first-child');
-    const badgeEl = document.querySelector('.user-info .badge');
-    if (nameEl)  nameEl.textContent  = user.name || 'User';
-    if (badgeEl) badgeEl.textContent = user.role || 'Staff';
-  }
-
-  // ─── Logout ──────────────────────────────────────────────
-  const logoutLink = document.querySelector('.logout .nav-item');
-  if (logoutLink) {
-    logoutLink.addEventListener('click', async (e) => {
+  // ─── Logout button ───────────────────────────────────────
+  const logoutBtn = document.getElementById('logout-btn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async (e) => {
       e.preventDefault();
-      try { await API.logout(); } catch (_) {}
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      window.location.href = 'index.html';
+      await AuthGuard.logout();
     });
   }
 
@@ -54,33 +31,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ─────────────────────────────────────────────────────────
 //  Daily Report
-//  Response: { data: { total_revenue, total_orders,
-//              completed_orders, pending_orders,
-//              cancelled_orders, average_order_value,
-//              popular_item } }
 // ─────────────────────────────────────────────────────────
 async function loadDailyReport() {
   try {
     const res  = await API.getDailyReport();
     const data = res.data;
 
-    // Today's Sales  →  total_revenue
-    const salesEl = document.querySelectorAll('.stat-value')[0];
-    if (salesEl) {
-      salesEl.textContent = `Rs. ${Number(data.total_revenue || 0).toLocaleString()}`;
-    }
-
-    // Total Orders  →  total_orders
-    const ordersEl = document.querySelectorAll('.stat-value')[1];
-    if (ordersEl) {
-      ordersEl.textContent = data.total_orders || 0;
-    }
-
-    // Popular Item  →  popular_item
+    const salesEl   = document.querySelectorAll('.stat-value')[0];
+    const ordersEl  = document.querySelectorAll('.stat-value')[1];
     const popularEl = document.querySelectorAll('.stat-value')[3];
-    if (popularEl) {
-      popularEl.textContent = data.popular_item || 'N/A';
-    }
+
+    if (salesEl)   salesEl.textContent   = `Rs. ${Number(data.total_revenue || 0).toLocaleString()}`;
+    if (ordersEl)  ordersEl.textContent  = data.total_orders || 0;
+    if (popularEl) popularEl.textContent = data.popular_item || 'N/A';
 
   } catch (error) {
     console.error('Daily report load failed:', error);
@@ -116,19 +79,10 @@ async function loadTables() {
 
 // ─────────────────────────────────────────────────────────
 //  Recent Orders
-//  Response: { data: [ { id, order_number, table,
-//              order_items, total, status, created_at } ] }
 // ─────────────────────────────────────────────────────────
 async function loadRecentOrders() {
   const tbody = document.querySelector('.orders-table tbody');
   if (!tbody) return;
-
-  tbody.innerHTML = `
-    <tr>
-      <td colspan="6" style="text-align:center;padding:20px;color:#888;">
-        Loading orders...
-      </td>
-    </tr>`;
 
   try {
     const res    = await API.getOrders();
@@ -138,7 +92,7 @@ async function loadRecentOrders() {
       tbody.innerHTML = `
         <tr>
           <td colspan="6" style="text-align:center;padding:20px;color:#888;">
-            Currently No Orders 
+            Currently No Orders
           </td>
         </tr>`;
       return;
@@ -146,27 +100,16 @@ async function loadRecentOrders() {
 
     tbody.innerHTML = orders.slice(0, 10).map(order => {
 
-      // Items text  →  order_items relation
       const itemsText = Array.isArray(order.order_items)
         ? order.order_items.map(i => `${i.product?.name || 'Item'} x${i.quantity}`).join(', ')
         : '—';
 
-      // Time
       const time = order.created_at
         ? new Date(order.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
         : '—';
 
-      // Status CSS class
-      const statusClass = {
-        pending  : 'pending',
-        completed: 'completed',
-        cancelled: 'cancelled',
-      }[order.status] || 'pending';
-
-      // Table label
-      const tableLabel = order.table
-        ? `Table ${order.table.number || order.table.id}`
-        : 'Takeaway';
+      const statusClass = { pending: 'pending', completed: 'completed', cancelled: 'cancelled' }[order.status] || 'pending';
+      const tableLabel  = order.table ? `Table ${order.table.number || order.table.id}` : 'Takeaway';
 
       return `
         <tr>
@@ -184,7 +127,7 @@ async function loadRecentOrders() {
     tbody.innerHTML = `
       <tr>
         <td colspan="6" style="text-align:center;padding:20px;color:#e74c3c;">
-          Orders load කරන්න බැරි වුණා
+          Cannot Load the Orders
         </td>
       </tr>`;
   }

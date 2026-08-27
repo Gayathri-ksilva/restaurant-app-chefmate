@@ -101,7 +101,7 @@ class OrderController extends Controller
         if ($request->has('items')) {
 
             $validated = $request->validate([
-                'status'             => 'sometimes|in:pending,completed,cancelled',
+                'status'             => 'sometimes|in:pending,ready,completed,cancelled',
                 'items'              => 'required|array|min:1',
                 'items.*.product_id' => 'required|exists:products,id',
                 'items.*.quantity'   => 'required|integer|min:1',
@@ -138,13 +138,13 @@ class OrderController extends Controller
         } else {
 
             $validated = $request->validate([
-                'status' => 'required|in:pending,completed,cancelled',
+                'status' => 'required|in:pending,ready,completed,cancelled',
             ]);
 
             $order->update($validated);
         }
 
-        // If completed + has table → make table available
+        // If completed (paid) + has table → make table available
         $finalStatus = $order->fresh()->status;
         if ($finalStatus === 'completed' && $order->table_id) {
             \App\Models\Table::find($order->table_id)->update(['status' => 'available']);
@@ -206,6 +206,7 @@ class OrderController extends Controller
                 'total_revenue'       => $orders->sum('total'),
                 'total_orders'        => $orders->count(),
                 'completed_orders'    => $orders->where('status', 'completed')->count(),
+                'ready_orders'        => $orders->where('status', 'ready')->count(),
                 'pending_orders'      => $orders->where('status', 'pending')->count(),
                 'cancelled_orders'    => $orders->where('status', 'cancelled')->count(),
                 'average_order_value' => $orders->count() > 0 ? $orders->sum('total') / $orders->count() : 0,

@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'cashier','kitchen staff' , 'waiters'])->default('cashier');
+           $table->enum('role', ['admin', 'cashier', 'kitchen_staff', 'waiter'])->default('cashier');
             $table->enum('status', ['active', 'inactive'])->default('active');
             $table->string('phone')->nullable();
             $table->rememberToken();

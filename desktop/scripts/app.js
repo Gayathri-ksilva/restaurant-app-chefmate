@@ -5,7 +5,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  // ─── Already logged in නම් dashboard එකට යවනවා ───
+ 
   if (localStorage.getItem('auth_token')) {
     window.location.href = 'dashboard.html';
     return;
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const password = passwordInput.value.trim();
 
     if (!email || !password) {
-      showError('Email සහ Password දෙකම ඇතුළු කරන්න!');
+      showError('Enter email and password');
       return;
     }
 
@@ -38,27 +38,28 @@ document.addEventListener('DOMContentLoaded', () => {
       if (response && response.success && response.token) {
         localStorage.setItem('auth_token', response.token);
         localStorage.setItem('user', JSON.stringify(response.user));
+        localStorage.setItem('user_role', response.user.role);
         window.location.href = 'dashboard.html';
       } else {
-        showError(response.message || 'Login failed. නැවත try කරන්න.');
+        showError(response.message || 'Login failed. Please try again');
       }
 
     } catch (error) {
       // 422 — Wrong credentials (ValidationException)
       if (error.status === 422) {
-        showError('Email හෝ Password වැරදියි!');
+        showError('Incorrect email or password');
 
       // 403 — Account inactive
       } else if (error.status === 403) {
-        showError('ඔයාගේ account inactive වෙලා. Admin ව contact කරන්න!');
+        showError('Please contact admin');
 
       // 401 — Unauthorized
       } else if (error.status === 401) {
-        showError('Email හෝ Password වැරදියි!');
+        showError('Incorrect email or password');
 
       // Server / Network error
       } else {
-        showError('Server එකට connect වෙන්න බැරි වුණා. Laravel run වෙනවාද check කරන්න!');
+        showError('Could not connect to the server. Check if Laravel is running!');
       }
     } finally {
       setLoading(false);

@@ -8,6 +8,78 @@
   <link rel="stylesheet" href="styles/dashboard.css">
   <link rel="stylesheet" href="styles/menu.css">
   <script src="scripts/api-config.js"></script>
+  <script src="scripts/auth.js"></script>
+  <style>
+    /* ── Image Upload ── */
+    .image-upload-wrapper { position: relative; }
+
+    .image-upload-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 2px dashed #d1d5db;
+      border-radius: 10px;
+      padding: 18px 12px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      background: #fafafa;
+      min-height: 90px;
+    }
+    .image-upload-label:hover { border-color: #f39c12; background: #fffbf0; }
+    .upload-icon { font-size: 24px; }
+    .upload-text { font-size: 13px; font-weight: 600; color: #374151; }
+    .upload-sub  { font-size: 11px; color: #9ca3af; }
+
+    /* Preview */
+    .image-preview-container {
+      position: relative;
+      display: inline-block;
+      border-radius: 10px;
+      overflow: hidden;
+      width: 100%;
+      border: 2px solid #e5e7eb;
+    }
+    .image-preview-container img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+    .remove-image-btn {
+      position: absolute;
+      top: 6px; right: 6px;
+      background: rgba(0,0,0,0.6);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px; height: 24px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      line-height: 1;
+    }
+    .remove-image-btn:hover { background: #e74c3c; }
+
+    /* Table product image */
+    .product-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    .product-icon-fallback {
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+    }
+  </style>
+  <script src="scripts/api-config.js"></script>
 </head>
 <body>
   <div class="container">
@@ -19,58 +91,70 @@
        
       <nav class="nav-menu">
 
-  <!-- Dashboard -->
-  <a href="dashboard.html" class="nav-item active">
-    <i class="fa fa-chart-line"></i>
-    <span>Dashboard</span>
-  </a>
+        <!-- සියලු roles -->
+        <a href="dashboard.html" class="nav-item active" data-nav="nav-dashboard">
+          <i class="fa fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
 
-  <!-- Users -->
-  <a href="settings.html" class="nav-item">
-    <i class="fa fa-user"></i>
-    <span>User Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="settings.html" class="nav-item" data-nav="nav-users">
+          <i class="fa fa-user"></i>
+          <span>User Management</span>
+        </a>
 
-  <!-- Table -->
-  <a href="tables.html" class="nav-item">
-    <i class="fa fa-chair"></i>
-    <span>Table Management</span>
-  </a>
+        <!-- Admin, Cashier, Waiter -->
+        <a href="tables.html" class="nav-item" data-nav="nav-tables">
+          <i class="fa fa-chair"></i>
+          <span>Table Management</span>
+        </a>
 
-  <!-- Category -->
-  <a href="menu.html" class="nav-item">
-    <i class="fa fa-layer-group"></i>
-    <span>Menu Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="menu.html" class="nav-item" data-nav="nav-menu">
+          <i class="fa fa-layer-group"></i>
+          <span>Menu Management</span>
+        </a>
 
-  <!-- Order -->
-  <div class="nav-item has-submenu">
-    <div class="nav-left">
-      <i class="fa fa-cart-shopping"></i>
-      <span>Order Management</span>
-    </div>
-    <i class="fa fa-chevron-right arrow"></i>
-  </div>
-  <div class="submenu">
-    <a href="orders.html" class="sub-item">
-      <i class="fa fa-plus-circle"></i> Add Order
-    </a>
-    <a href="manage-order.html" class="sub-item">
-      <i class="fa fa-clipboard-list"></i> Manage Order
-    </a>
-  </div>
+        <!-- Admin, Cashier -->
+        <div class="nav-item has-submenu" data-nav="nav-orders">
+          <div class="nav-left">
+            <i class="fa fa-cart-shopping"></i>
+            <span>Order Management</span>
+          </div>
+          <i class="fa fa-chevron-right arrow"></i>
+        </div>
+        <div class="submenu" data-nav="nav-orders">
+          <a href="orders.html" class="sub-item">
+            <i class="fa fa-plus-circle"></i> Add Order
+          </a>
+          <a href="manage-order.html" class="sub-item">
+            <i class="fa fa-clipboard-list"></i> Manage Order
+          </a>
+        </div>
 
-  <!-- Report -->
-  <a href="reports.html" class="nav-item">
-    <i class="fa fa-chart-pie"></i>
-    <span>Report</span>
-  </a>
+        <!-- Kitchen Staff, Admin -->
+        <a href="kitchen.html" class="nav-item" data-nav="nav-kitchen">
+          <i class="fa fa-fire-burner"></i>
+          <span>Kitchen Display</span>
+        </a>
 
-</nav>
+        <!-- Waiter, Admin -->
+        <a href="waiter.html" class="nav-item" data-nav="nav-waiter">
+          <i class="fa fa-bell-concierge"></i>
+          <span>Waiter Display</span>
+        </a>
 
+        <!-- Admin only -->
+        <a href="reports.html" class="nav-item" data-nav="nav-reports">
+          <i class="fa fa-chart-pie"></i>
+          <span>Report</span>
+        </a>
+
+      </nav>
 
       <div class="logout">
-        <a href="index.html" class="nav-item">
+        <a href="#" class="nav-item" id="logout-btn">
+          <i class="fa fa-right-from-bracket"></i>
           Logout
         </a>
       </div>
@@ -180,13 +264,24 @@
             </div>
 
             <div class="form-group">
-              <label>Icon (Emoji)</label>
-              <input 
-                type="text" 
-                id="productIcon" 
-                placeholder="🍛"
-                maxlength="2"
-              >
+              <label>Product Image <span style="color:#888;font-size:12px;">(optional)</span></label>
+              <div class="image-upload-wrapper">
+                <label class="image-upload-label" id="imageUploadLabel" for="productImage">
+                  <span class="upload-icon">📷</span>
+                  <span class="upload-text">Click to upload image</span>
+                  <span class="upload-sub">JPG, PNG, WEBP · Max 2MB</span>
+                </label>
+                <input 
+                  type="file" 
+                  id="productImage" 
+                  accept="image/jpeg,image/png,image/jpg,image/webp"
+                  style="display:none;"
+                >
+                <div class="image-preview-container" id="imagePreviewContainer" style="display:none;">
+                  <img id="imagePreview" src="" alt="Preview">
+                  <button type="button" class="remove-image-btn" id="removeImageBtn" title="Remove image">×</button>
+                </div>
+              </div>
             </div>
           </div>
 

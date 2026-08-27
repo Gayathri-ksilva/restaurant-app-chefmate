@@ -30,6 +30,16 @@
     </div>
   </div>
 
-  <script src="scripts/app.js"></script>
+  <script src="scripts/app.js">
+    const { ipcRenderer } = require('electron');
+
+    ipcRenderer.on('menu-new-order', () => {
+      window.location.href = '/orders/new';
+    });
+
+    ipcRenderer.on('menu-print', () => {
+      window.print();
+    });
+  </script>
 </body>
 </html>

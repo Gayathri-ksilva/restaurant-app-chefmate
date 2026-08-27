@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles/dashboard.css">
   <link rel="stylesheet" href="styles/settings.css">
   <script src="scripts/api-config.js"></script>
+  <script src="scripts/auth.js"></script>
 </head>
 <body>
   <div class="container">
@@ -19,64 +20,70 @@
        
       <nav class="nav-menu">
 
-  <!-- Dashboard -->
-  <a href="dashboard.html" class="nav-item active">
-    <i class="fa fa-chart-line"></i>
-    <span>Dashboard</span>
-  </a>
+        <!-- සියලු roles -->
+        <a href="dashboard.html" class="nav-item active" data-nav="nav-dashboard">
+          <i class="fa fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
 
-  <!-- Users -->
-  <a href="settings.html" class="nav-item">
-    <i class="fa fa-user"></i>
-    <span>User Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="settings.html" class="nav-item" data-nav="nav-users">
+          <i class="fa fa-user"></i>
+          <span>User Management</span>
+        </a>
 
-  <!-- Table -->
-  <a href="tables.html" class="nav-item">
-    <i class="fa fa-chair"></i>
-    <span>Table Management</span>
-  </a>
+        <!-- Admin, Cashier, Waiter -->
+        <a href="tables.html" class="nav-item" data-nav="nav-tables">
+          <i class="fa fa-chair"></i>
+          <span>Table Management</span>
+        </a>
 
-  <!-- Category -->
-  <a href="menu.html" class="nav-item">
-    <i class="fa fa-layer-group"></i>
-    <span>Menu Management</span>
-  </a>
+        <!-- Admin only -->
+        <a href="menu.html" class="nav-item" data-nav="nav-menu">
+          <i class="fa fa-layer-group"></i>
+          <span>Menu Management</span>
+        </a>
 
-  <!-- Order -->
-  <div class="nav-item has-submenu">
-    <div class="nav-left">
-      <i class="fa fa-cart-shopping"></i>
-      <span>Order Management</span>
-    </div>
-    <i class="fa fa-chevron-right arrow"></i>
-  </div>
-  <div class="submenu">
-    <a href="orders.html" class="sub-item">
-      <i class="fa fa-plus-circle"></i> Add Order
-    </a>
-    <a href="manage-order.html" class="sub-item">
-      <i class="fa fa-clipboard-list"></i> Manage Order
-    </a>
-  </div>
+        <!-- Admin, Cashier -->
+        <div class="nav-item has-submenu" data-nav="nav-orders">
+          <div class="nav-left">
+            <i class="fa fa-cart-shopping"></i>
+            <span>Order Management</span>
+          </div>
+          <i class="fa fa-chevron-right arrow"></i>
+        </div>
+        <div class="submenu" data-nav="nav-orders">
+          <a href="orders.html" class="sub-item">
+            <i class="fa fa-plus-circle"></i> Add Order
+          </a>
+          <a href="manage-order.html" class="sub-item">
+            <i class="fa fa-clipboard-list"></i> Manage Order
+          </a>
+        </div>
 
-  <!-- Report -->
-  <a href="report.html" class="nav-item">
-    <i class="fa fa-chart-pie"></i>
-    <span>Report</span>
-  </a>
+        <!-- Kitchen Staff, Admin -->
+        <a href="kitchen.html" class="nav-item" data-nav="nav-kitchen">
+          <i class="fa fa-fire-burner"></i>
+          <span>Kitchen Display</span>
+        </a>
 
-  <!-- Settings -->
-  <a href="settings.html" class="nav-item">
-    <i class="fa fa-gear"></i>
-    <span>Settings</span>
-  </a>
+        <!-- Waiter, Admin -->
+        <a href="waiter.html" class="nav-item" data-nav="nav-waiter">
+          <i class="fa fa-bell-concierge"></i>
+          <span>Waiter Display</span>
+        </a>
 
-</nav>
+        <!-- Admin only -->
+        <a href="reports.html" class="nav-item" data-nav="nav-reports">
+          <i class="fa fa-chart-pie"></i>
+          <span>Report</span>
+        </a>
 
+      </nav>
 
       <div class="logout">
-        <a href="index.html" class="nav-item">
+        <a href="#" class="nav-item" id="logout-btn">
+          <i class="fa fa-right-from-bracket"></i>
           Logout
         </a>
       </div>
@@ -101,9 +108,6 @@
         <div class="tabs">
           <button class="tab-btn active" data-tab="users">
             👥 Users
-          </button>
-          <button class="tab-btn" data-tab="profile">
-            👤 My Profile
           </button>
           <button class="tab-btn" data-tab="system">
             ⚙️ System Settings
@@ -146,6 +150,22 @@
               <span class="summary-value" id="cashierUsers">0</span>
             </div>
           </div>
+
+          <div class="summary-card">
+            <div class="summary-icon" style="background:#e8f8f2">🍳</div>
+            <div class="summary-info">
+              <span class="summary-label">Kitchen Staff</span>
+              <span class="summary-value" id="kitchenUsers">0</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon" style="background:#fde8f8">🧑‍🍽️</div>
+            <div class="summary-info">
+              <span class="summary-label">Waiters</span>
+              <span class="summary-value" id="waiterUsers">0</span>
+            </div>
+          </div>
         </div>
 
         <!-- Search & Filter -->
@@ -165,6 +185,8 @@
                 <option value="all">All Roles</option>
                 <option value="admin">Admin</option>
                 <option value="cashier">Cashier</option>
+                <option value="kitchen_staff">Kitchen Staff</option>
+                <option value="waiter">Waiter</option>
               </select>
             </div>
 
@@ -208,62 +230,6 @@
         </div>
       </div>
 
-      <!-- Profile Tab -->
-      <div class="tab-content" id="profile-tab">
-        <div class="profile-card">
-          <h2>My Profile</h2>
-          
-          <div class="profile-section">
-            <div class="profile-avatar">
-              <div class="avatar-circle">
-                <span class="avatar-text" id="profileInitials">AD</span>
-              </div>
-              <button class="btn btn-secondary btn-small">Change Photo</button>
-            </div>
-
-            <form id="profileForm" class="profile-form">
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Full Name</label>
-                  <input type="text" id="profileName" value="Admin User" readonly>
-                </div>
-
-                <div class="form-group">
-                  <label>Email</label>
-                  <input type="email" id="profileEmail" value="admin@lemonjo.com" readonly>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Role</label>
-                  <input type="text" id="profileRole" value="Administrator" readonly>
-                </div>
-
-                <div class="form-group">
-                  <label>Status</label>
-                  <input type="text" id="profileStatus" value="Active" readonly>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label>Phone Number (Optional)</label>
-                <input type="tel" id="profilePhone" placeholder="07xxxxxxxx">
-              </div>
-
-              <div class="form-actions">
-                <button type="button" class="btn btn-secondary" id="changePasswordBtn">
-                  🔒 Change Password
-                </button>
-                <button type="button" class="btn btn-primary" id="updateProfileBtn">
-                  💾 Update Profile
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-
       <!-- System Settings Tab -->
       <div class="tab-content" id="system-tab">
         <div class="settings-grid">
@@ -281,7 +247,7 @@
               <label>Phone</label>
               <input type="tel" id="restaurantPhone" value="0112345678">
             </div>
-            <button class="btn btn-primary btn-small">Save Changes</button>
+            <button class="btn btn-primary btn-small" id="saveRestaurantBtn">Save Changes</button>
           </div>
 
           <div class="settings-card">
@@ -298,7 +264,7 @@
               <label>Currency Symbol</label>
               <input type="text" id="currencySymbol" value="Rs.">
             </div>
-            <button class="btn btn-primary btn-small">Save Changes</button>
+            <button class="btn btn-primary btn-small" id="saveTaxBtn">Save Changes</button>
           </div>
 
           <div class="settings-card">
@@ -317,7 +283,7 @@
                 <span>Print Logo on Receipt</span>
               </label>
             </div>
-            <button class="btn btn-primary btn-small">Save Changes</button>
+            <button class="btn btn-primary btn-small" id="saveReceiptBtn">Save Changes</button>
           </div>
 
           <div class="settings-card">
@@ -340,7 +306,7 @@
                 <span>Reservation Reminders</span>
               </label>
             </div>
-            <button class="btn btn-primary btn-small">Save Changes</button>
+            <button class="btn btn-primary btn-small" id="saveNotificationsBtn">Save Changes</button>
           </div>
         </div>
       </div>
@@ -386,6 +352,8 @@
                 <option value="">Select Role</option>
                 <option value="admin">Administrator</option>
                 <option value="cashier">Cashier</option>
+                <option value="kitchen_staff">Kitchen Staff</option>
+                <option value="waiter">Waiter</option>
               </select>
             </div>
 
@@ -432,68 +400,6 @@
         </button>
         <button class="btn btn-primary" id="saveUserBtn">
           Save User
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Change Password Modal -->
-  <div class="modal" id="passwordModal">
-    <div class="modal-content modal-small">
-      <div class="modal-header">
-        <h2>Change Password</h2>
-        <button class="modal-close" id="closePasswordModal">×</button>
-      </div>
-      
-      <div class="modal-body">
-        <form id="passwordForm">
-          <input type="hidden" id="passwordUserId">
-          
-          <div class="form-group">
-            <label>Current Password</label>
-            <input 
-              type="password" 
-              id="currentPassword" 
-              placeholder="Enter current password"
-              required
-            >
-          </div>
-
-          <div class="form-group">
-            <label>New Password</label>
-            <input 
-              type="password" 
-              id="newPassword" 
-              placeholder="Enter new password"
-              required
-            >
-          </div>
-
-          <div class="form-group">
-            <label>Confirm New Password</label>
-            <input 
-              type="password" 
-              id="confirmPassword" 
-              placeholder="Confirm new password"
-              required
-            >
-          </div>
-
-          <div class="password-strength">
-            <div class="strength-meter">
-              <div class="strength-bar" id="strengthBar"></div>
-            </div>
-            <span class="strength-text" id="strengthText">Weak</span>
-          </div>
-        </form>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="cancelPasswordBtn">
-          Cancel
-        </button>
-        <button class="btn btn-primary" id="savePasswordBtn">
-          Change Password
         </button>
       </div>
     </div>

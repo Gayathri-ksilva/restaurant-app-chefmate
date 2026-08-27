@@ -36,7 +36,7 @@
 }
 
 .tab-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f2df53 0%, #b6a104 100%);
   color: white;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .summary-icon.users {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f2df53 0%, #b6a104 100%);
 }
 
 .summary-icon.active {
@@ -140,7 +140,7 @@
 
 .filter-input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: #f2df53;
 }
 
 /* Table Card */
@@ -255,7 +255,7 @@
 }
 
 .action-btn.edit {
-  background: #667eea;
+  background: #f2df53;
   color: white;
 }
 
@@ -311,7 +311,7 @@
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f2df53 0%, #b6a104 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -461,7 +461,7 @@
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: #f2df53;
 }
 
 .form-group input[readonly] {
@@ -560,7 +560,7 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f2df53 0%, #b6a104 100%);
   color: white;
 }
 

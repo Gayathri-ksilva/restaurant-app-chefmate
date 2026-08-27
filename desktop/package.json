@@ -12,5 +12,8 @@
   "description": "",
   "devDependencies": {
     "electron": "^28.3.3"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
   }
 }

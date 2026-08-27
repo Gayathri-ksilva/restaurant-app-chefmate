@@ -9,6 +9,24 @@ let availableTables = [];
 let cart = [];
 let orderType = 'dine-in';
 
+// ✅ System Settings — receipt header/footer/logo/currency
+let posSettings = {
+  restaurant_name  : 'Lemonjo Restaurant',
+  receipt_header   : 'CHEFMATE POS',
+  receipt_footer   : 'Thank you for your visit!',
+  print_logo       : true,
+  currency_symbol  : 'Rs.',
+};
+
+async function loadPosSettings() {
+  try {
+    const res = await API.getSettings();
+    Object.assign(posSettings, res.data);
+  } catch (e) {
+    console.error('Settings load failed, using defaults', e);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
 
   // ─── Auth Check ─────────────────────────────────────────
@@ -45,13 +63,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ─── Cart Buttons ─────────────────────────────────────────
   document.getElementById('clearCart').addEventListener('click', clearCart);
   document.getElementById('confirmOrder').addEventListener('click', confirmOrder);
-  document.getElementById('saveDraft').addEventListener('click', () => showToast('Draft feature coming soon!', 'info'));
+  // Save Draft — disabled (not in use)
+  const draftBtn = document.getElementById('saveDraft');
+  draftBtn.disabled = true;
+  draftBtn.title    = 'Save Draft is not available';
+  draftBtn.style.cssText += 'opacity:0.4;cursor:not-allowed;pointer-events:none;';
 
   // ─── Load Data ───────────────────────────────────────────
   await Promise.all([
     loadCategories(),
     loadProducts(),
     loadAvailableTables(),
+    loadPosSettings(),
   ]);
 
 });
@@ -153,19 +176,26 @@ function renderProducts(products) {
   if (!products || products.length === 0) {
     grid.innerHTML = `
       <div style="text-align:center;padding:40px;color:#888;width:100%;">
-        <div style="font-size:40px;">📭</div>
-        <p>Products නැහැ</p>
+        <div style="font-size:40px;"></div>
+        <p>No product</p>
       </div>`;
     return;
   }
 
-  grid.innerHTML = products.map(p => `
-    <div class="product-card" onclick="addToCart(${p.id})">
-      <div class="product-icon">${p.icon || '🍽️'}</div>
-      <div class="product-name">${p.name}</div>
-      <div class="product-price">Rs. ${Number(p.price).toLocaleString()}</div>
-    </div>
-  `).join('');
+  grid.innerHTML = products.map(p => {
+    const imageHtml = p.image_url
+      ? `<img src="${p.image_url}" alt="${p.name}"
+              style="width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;">`
+      : `<div class="product-icon">${p.icon || '🍽️'}</div>`;
+
+    return `
+      <div class="product-card" onclick="addToCart(${p.id})">
+        ${imageHtml}
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">Rs. ${Number(p.price).toLocaleString()}</div>
+      </div>
+    `;
+  }).join('');
 }
 
 function filterProductsByCategory(categoryId) {
@@ -192,6 +222,7 @@ function addToCart(productId) {
       product_id : productId,
       name       : product.name,
       icon       : product.icon || '🍽️',
+      image_url  : product.image_url || null,
       unit_price : parseFloat(product.price),
       quantity   : 1,
     });
@@ -271,7 +302,7 @@ function updateSummary(subtotal, tax, total) {
 // ============================================================
 async function confirmOrder() {
   if (cart.length === 0) {
-    showToast('Cart එකේ items නැහැ!', 'error');
+    showToast('No items', 'error');
     return;
   }
 
@@ -282,14 +313,14 @@ async function confirmOrder() {
   // Customer name required for both dine-in and takeaway
   customer_name = document.getElementById('customerName').value.trim();
   if (!customer_name) {
-    showToast('Customer name enter කරන්න!', 'error');
+    showToast('Please enter coustomer name', 'error');
     return;
   }
 
   if (orderType === 'dine-in') {
     table_id = document.getElementById('tableSelect').value;
     if (!table_id) {
-      showToast('Table එකක් select කරන්න!', 'error');
+      showToast('Please select the table', 'error');
       return;
     }
   }
@@ -314,7 +345,6 @@ async function confirmOrder() {
     if (res.success) {
       showToast(`Order #${res.data.order_number} placed!`, 'success');
       showBill(res.data, cart, orderType);
-      printKitchenToken(res.data, cart);
       clearCart();
       await loadAvailableTables();
     }
@@ -324,9 +354,9 @@ async function confirmOrder() {
       const firstError = Object.values(error.errors)[0]?.[0];
       showToast(firstError, 'error');
     } else if (error.status === 0) {
-      showToast('Server එකට connect වෙන්න බැරි වුණා. Laravel run වෙනවාද?', 'error');
+      showToast('Please check the table', 'error');
     } else {
-      showToast(error.message || 'Order place කරන්න බැරි වුණා', 'error');
+      showToast(error.message || 'can not plased the order', 'error');
     }
     console.error('Order error:', error);
   } finally {
@@ -361,7 +391,7 @@ function showBill(order, cartItems, type) {
       <td style="padding:6px 0;border-bottom:1px dashed #eee;">${i.name}</td>
       <td style="text-align:center;padding:6px 4px;border-bottom:1px dashed #eee;">${i.quantity}</td>
       <td style="text-align:right;padding:6px 0;border-bottom:1px dashed #eee;">
-        Rs. ${(i.unit_price * i.quantity).toLocaleString()}
+        ${posSettings.currency_symbol} ${(i.unit_price * i.quantity).toLocaleString()}
       </td>
     </tr>`).join('');
 
@@ -379,8 +409,9 @@ function showBill(order, cartItems, type) {
       <!-- Bill Content (printable) -->
       <div id="billContent">
         <div style="text-align:center;margin-bottom:16px;">
-          <div style="font-size:22px;font-weight:bold;letter-spacing:2px;">CHEFMATE POS</div>
-          <div style="color:#888;font-size:13px;">Lemonjo Restaurant</div>
+          ${posSettings.print_logo ? `<div style="font-size:26px;margin-bottom:2px;">🍽️</div>` : ''}
+          <div style="font-size:22px;font-weight:bold;letter-spacing:2px;">${posSettings.receipt_header}</div>
+          <div style="color:#888;font-size:13px;">${posSettings.restaurant_name}</div>
           <div style="color:#888;font-size:12px;margin-top:4px;">${timeStr}</div>
         </div>
 
@@ -419,35 +450,28 @@ function showBill(order, cartItems, type) {
         <div style="border-top:1px solid #ddd;padding-top:10px;font-size:13px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
             <span>Subtotal:</span>
-            <span>Rs. ${subtotal.toFixed(2)}</span>
+            <span>${posSettings.currency_symbol} ${subtotal.toFixed(2)}</span>
           </div>
           ${tax > 0 ? `
           <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-            <span>Service Charge (5%):</span>
-            <span>Rs. ${tax.toFixed(2)}</span>
+            <span>Service Charge:</span>
+            <span>${posSettings.currency_symbol} ${tax.toFixed(2)}</span>
           </div>` : ''}
           <div style="display:flex;justify-content:space-between;font-size:16px;
                       font-weight:bold;border-top:2px solid #333;padding-top:8px;margin-top:4px;">
             <span>TOTAL:</span>
-            <span>Rs. ${total.toFixed(2)}</span>
+            <span>${posSettings.currency_symbol} ${total.toFixed(2)}</span>
           </div>
         </div>
 
         <div style="text-align:center;margin-top:20px;color:#888;font-size:12px;
                     border-top:1px dashed #ccc;padding-top:12px;">
-          ★ Thank you for dining with us! ★<br>
-          Please visit again!
+          ${(posSettings.receipt_footer || '').replace(/\n/g, '<br>')}
         </div>
       </div>
 
       <!-- Action Buttons (not printed) -->
       <div class="no-print" style="display:flex;gap:10px;margin-top:20px;">
-        <button onclick="printBill()"
-          style="flex:1;padding:12px;background:linear-gradient(135deg,#667eea,#764ba2);
-                 color:white;border:none;border-radius:8px;font-weight:bold;
-                 cursor:pointer;font-size:14px;">
-          🖨️ Print Bill
-        </button>
         <button onclick="document.getElementById('billModal').remove()"
           style="flex:1;padding:12px;background:#e0e0e0;color:#333;
                  border:none;border-radius:8px;font-weight:bold;
@@ -472,7 +496,7 @@ function printBill() {
     <!DOCTYPE html>
     <html>
     <head>
-      <title>Bill - CHEFMATE</title>
+      <title>Bill - ${posSettings.receipt_header}</title>
       <style>
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family: 'Courier New', monospace; padding: 20px; font-size: 13px; }
