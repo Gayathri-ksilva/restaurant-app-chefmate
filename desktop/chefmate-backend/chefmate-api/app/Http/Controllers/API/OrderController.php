@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -44,8 +45,15 @@ class OrderController extends Controller
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);
 
-        $subtotal       = collect($validated['items'])->sum(fn($i) => $i['quantity'] * $i['unit_price']);
-        $service_charge = $validated['order_type'] === 'dine-in' ? $subtotal * 0.05 : 0;
+        $subtotal = collect($validated['items'])->sum(fn($i) => $i['quantity'] * $i['unit_price']);
+
+        // ✅ Settings eke thiyena Tax Rate + Service Charge ekathu karala
+        // dine-in orders walata witharak apply karanawa (hardcoded 5% wenuwata).
+        $settings       = Setting::current();
+        $chargeRate     = $validated['order_type'] === 'dine-in'
+                            ? ((float) $settings->tax_rate + (float) $settings->service_charge)
+                            : 0;
+        $service_charge = round($subtotal * ($chargeRate / 100), 2);
         $total          = $subtotal + $service_charge;
 
         $order = Order::create([
@@ -108,9 +116,13 @@ class OrderController extends Controller
                 'items.*.unit_price' => 'required|numeric|min:0',
             ]);
 
-            // Recalculate totals
+            // Recalculate totals — Settings eke Tax Rate + Service Charge eken
+            $settings       = Setting::current();
             $subtotal       = collect($validated['items'])->sum(fn($i) => $i['quantity'] * $i['unit_price']);
-            $service_charge = $order->order_type === 'dine-in' ? $subtotal * 0.05 : 0;
+            $chargeRate     = $order->order_type === 'dine-in'
+                                ? ((float) $settings->tax_rate + (float) $settings->service_charge)
+                                : 0;
+            $service_charge = round($subtotal * ($chargeRate / 100), 2);
             $total          = $subtotal + $service_charge;
 
             // Update order totals (+ optional status)

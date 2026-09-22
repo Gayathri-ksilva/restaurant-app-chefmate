@@ -16,6 +16,8 @@ let posSettings = {
   receipt_footer   : 'Thank you for your visit!',
   print_logo       : true,
   currency_symbol  : 'Rs.',
+  tax_rate         : 0,
+  service_charge   : 5,
 };
 
 async function loadPosSettings() {
@@ -25,6 +27,12 @@ async function loadPosSettings() {
   } catch (e) {
     console.error('Settings load failed, using defaults', e);
   }
+}
+
+// ✅ Settings eken sadaganna: Tax Rate + Service Charge ekata ekathu karala
+// dine-in orders walata apply karanawa (takeaway walata charge ekak na).
+function getChargeRate() {
+  return (parseFloat(posSettings.tax_rate) || 0) + (parseFloat(posSettings.service_charge) || 0);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -265,34 +273,35 @@ function renderCart() {
       <span style="font-size:24px;">${item.icon}</span>
       <div class="cart-item-details">
         <div class="cart-item-name">${item.name}</div>
-        <div class="cart-item-price">Rs. ${Number(item.unit_price).toLocaleString()}</div>
+        <div class="cart-item-price">${posSettings.currency_symbol} ${Number(item.unit_price).toLocaleString()}</div>
       </div>
       <div class="quantity-controls">
         <button class="quantity-btn" onclick="updateQty(${item.product_id}, -1)">−</button>
         <span class="quantity-value">${item.quantity}</span>
         <button class="quantity-btn" onclick="updateQty(${item.product_id}, 1)">+</button>
       </div>
-      <div class="cart-item-total">Rs. ${(item.unit_price * item.quantity).toLocaleString()}</div>
+      <div class="cart-item-total">${posSettings.currency_symbol} ${(item.unit_price * item.quantity).toLocaleString()}</div>
     </div>
   `).join('');
 
-  // Calculate totals — tax only for dine-in
+  // Calculate totals — charge (tax + service) only for dine-in, from Settings
   const subtotal = cart.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
-  const tax      = orderType === 'dine-in' ? subtotal * 0.05 : 0;
+  const rate     = orderType === 'dine-in' ? getChargeRate() : 0;
+  const tax      = subtotal * (rate / 100);
   const total    = subtotal + tax;
-  updateSummary(subtotal, tax, total);
+  updateSummary(subtotal, tax, total, rate);
 }
 
-function updateSummary(subtotal, tax, total) {
-  document.getElementById('subtotal').textContent = `Rs. ${subtotal.toFixed(2)}`;
-  document.getElementById('tax').textContent      = `Rs. ${tax.toFixed(2)}`;
-  document.getElementById('total').textContent    = `Rs. ${total.toFixed(2)}`;
+function updateSummary(subtotal, tax, total, rate = 0) {
+  document.getElementById('subtotal').textContent = `${posSettings.currency_symbol} ${subtotal.toFixed(2)}`;
+  document.getElementById('tax').textContent      = `${posSettings.currency_symbol} ${tax.toFixed(2)}`;
+  document.getElementById('total').textContent    = `${posSettings.currency_symbol} ${total.toFixed(2)}`;
 
   // Update tax label
   const taxRow = document.getElementById('tax').closest('.summary-row');
   if (taxRow) {
     const label = taxRow.querySelector('span:first-child');
-    if (label) label.textContent = orderType === 'dine-in' ? 'Service Charge (5%):' : 'Tax:';
+    if (label) label.textContent = orderType === 'dine-in' ? `Tax + Service (${rate}%):` : 'Tax:';
   }
 }
 
@@ -374,7 +383,8 @@ function showBill(order, cartItems, type) {
   document.getElementById('billModal')?.remove();
 
   const subtotal = cartItems.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-  const tax      = type === 'dine-in' ? subtotal * 0.05 : 0;
+  const rate     = type === 'dine-in' ? getChargeRate() : 0;
+  const tax      = subtotal * (rate / 100);
   const total    = subtotal + tax;
   const now      = new Date();
   const timeStr  = now.toLocaleString('en-US', {
@@ -454,7 +464,7 @@ function showBill(order, cartItems, type) {
           </div>
           ${tax > 0 ? `
           <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-            <span>Service Charge:</span>
+            <span>Tax + Service (${rate}%):</span>
             <span>${posSettings.currency_symbol} ${tax.toFixed(2)}</span>
           </div>` : ''}
           <div style="display:flex;justify-content:space-between;font-size:16px;
